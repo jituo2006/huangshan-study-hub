@@ -1,0 +1,30 @@
+name: Framework checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Validate example configuration
+        env:
+          PYTHONPATH: host/src
+        run: python -m studyhub doctor --config host/config.example.toml
+      - name: Run host-side logic checks
+        env:
+          PYTHONPATH: host/src
+        run: python -m unittest discover -s host/tests -v
+      - name: Check whitespace
+        run: git show --format= --check HEAD

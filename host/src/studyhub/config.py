@@ -1,0 +1,124 @@
+"""Read non-secret configuration without creating files or contacting services."""
+
+from dataclasses import dataclass
+from pathlib import Path
+import math
+import re
+import tomllib
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+class ConfigError(ValueError):
+    """A configuration entry is missing or invalid."""
+
+
+@dataclass(frozen=True)
+class Config:
+    transport: str
+    device_name: str
+    serial_port: str
+    baudrate: int
+    anki_deck: str
+    anki_endpoint: str
+    todoist_project: str
+    todoist_token_env: str
+    city: str
+    latitude: float
+    longitude: float
+    timezone: str
+    data_dir: Path
+
+
+def _text(table: dict, key: str, *, allow_empty: bool = False) -> str:
+    value = table.get(key)
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise ConfigError(f"Invalid string setting: {key}")
+    return value
+
+
+def _coordinate(table: dict, key: str, lower: float, upper: float) -> float:
+    value = table.get(key)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or not lower <= value <= upper
+    ):
+        raise ConfigError(f"Invalid coordinate: {key}")
+    return float(value)
+
+
+def load_config(path: Path) -> Config:
+    try:
+        with path.open("rb") as stream:
+            raw = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        # Do not echo malformed file contents, which could contain a pasted token.
+        raise ConfigError(f"Cannot read or parse config ({type(exc).__name__})") from None
+
+    sections = {}
+    for name in ("transport", "anki", "todoist", "weather", "storage"):
+        section = raw.get(name)
+        if not isinstance(section, dict):
+            raise ConfigError(f"Missing configuration section: {name}")
+        sections[name] = section
+
+    transport = sections["transport"]
+    mode = _text(transport, "mode")
+    if mode not in {"ble", "uart"}:
+        raise ConfigError("transport.mode must be ble or uart")
+    port = _text(transport, "serial_port", allow_empty=True)
+    if mode == "uart" and not port.strip():
+        raise ConfigError("serial_port is required for uart mode")
+    baudrate = transport.get("baudrate")
+    if isinstance(baudrate, bool) or not isinstance(baudrate, int) or baudrate <= 0:
+        raise ConfigError("baudrate must be a positive integer")
+
+    anki = sections["anki"]
+    endpoint = _text(anki, "endpoint")
+    try:
+        parsed = urlparse(endpoint)
+        port_number = parsed.port
+    except ValueError:
+        raise ConfigError("Invalid Anki endpoint URL") from None
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or (port_number is not None and port_number == 0)
+    ):
+        raise ConfigError("Anki endpoint must be a local HTTP endpoint without credentials")
+    todoist = sections["todoist"]
+    token_env = _text(todoist, "token_env")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", token_env):
+        raise ConfigError("token_env must be an environment variable name")
+    weather = sections["weather"]
+    timezone = _text(weather, "timezone")
+    try:
+        ZoneInfo(timezone)
+    except (ValueError, ZoneInfoNotFoundError):
+        raise ConfigError("Unknown or unavailable timezone") from None
+
+    data_dir = Path(_text(sections["storage"], "data_dir")).expanduser()
+    if not data_dir.is_absolute():
+        data_dir = path.resolve().parent / data_dir
+
+    return Config(
+        transport=mode,
+        device_name=_text(transport, "device_name"),
+        serial_port=port,
+        baudrate=baudrate,
+        anki_deck=_text(anki, "deck"),
+        anki_endpoint=endpoint,
+        todoist_project=_text(todoist, "project_id", allow_empty=True),
+        todoist_token_env=token_env,
+        city=_text(weather, "city"),
+        latitude=_coordinate(weather, "latitude", -90, 90),
+        longitude=_coordinate(weather, "longitude", -180, 180),
+        timezone=timezone,
+        data_dir=data_dir.resolve(),
+    )

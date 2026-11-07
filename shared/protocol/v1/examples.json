@@ -1,0 +1,46 @@
+[
+  {
+    "v": 1,
+    "type": "request",
+    "session": "s-001",
+    "request_id": "r-001",
+    "op": "system.hello",
+    "payload": {"device_id": "studyhub-test", "protocol": 1}
+  },
+  {
+    "v": 1,
+    "type": "request",
+    "session": "s-001",
+    "request_id": "r-042",
+    "op": "anki.grade",
+    "operation_id": "op-008",
+    "payload": {"review_session": "a-003", "card_id": "1234567890123", "card_revision": 2, "rating": 3}
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "s-001",
+    "request_id": "r-042",
+    "op": "anki.grade",
+    "operation_id": "op-008",
+    "status": "ok",
+    "payload": {"confirmed": true, "confirmed_count": 4}
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "s-001",
+    "request_id": "r-043",
+    "op": "todo.list",
+    "status": "error",
+    "payload": {},
+    "error": {"code": "AUTH_REQUIRED", "message": "请在电脑检查待办授权"}
+  },
+  {
+    "v": 1,
+    "type": "event",
+    "session": "s-001",
+    "op": "snapshot.updated",
+    "payload": {"module": "weather", "revision": 1}
+  }
+]

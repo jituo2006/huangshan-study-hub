@@ -1,0 +1,87 @@
+# 整体工程框架
+
+本文件规定当前工程边界；产品需求和验收以[设计书](学习与日程桌面终端_设计书_v0.1.md)为依据，线上的消息格式以[协议约定](protocol.md)为依据。冲突时先更新关联文档再实现，不默默维护两套规则。
+
+## 1. 三层结构
+
+```mermaid
+flowchart LR
+    subgraph Device[黄山派]
+        UI[LVGL 页面]
+        App[应用模型与本地计时]
+        Link[协议与 BLE/UART]
+        UI -->|意图| App
+        App -->|快照| UI
+        App <--> Link
+    end
+    subgraph PC[电脑配套程序]
+        Transport[transports]
+        Runtime[后续运行协调器]
+        Services[services]
+        Storage[storage]
+        Transport <--> Runtime
+        Runtime <--> Services
+        Runtime <--> Storage
+    end
+    Link <-->|共享 v1 协议| Transport
+    Services <--> External[Anki Desktop / Todoist / Open-Meteo]
+```
+
+1. **设备层：** 用户交互、状态显示、本地计时、消息收发。没有第三方登录令牌，不直接调用云 API。
+2. **电脑层：** 链路管理、调用协调、数据标准化、外部服务和操作记录。Python 为实现语言；当前 CLI 只提供配置诊断。
+3. **协议层：** 位于 `shared/protocol/v1/`，为 BLE 和 UART 共享的应用合同，与具体传输包边界无关。
+
+## 2. 依赖方向
+
+```text
+firmware UI → 应用事件/状态 → 板端 link 接口 → SDK 适配
+host runtime → ports / config / protocol
+host services → ports + 对应外部 API 客户端
+host transports → ports + BLE 或串口库
+host storage → ports + SQLite
+```
+
+禁止服务代码直接调用蓝牙、禁止通信代码直接操作 LVGL、禁止天气请求持有阻塞其他服务的全局锁。不要为了三项业务建立动态插件系统或消息总线平台。
+
+## 3. 目录与交付责任
+
+| 路径 | 内容与下一步 | 当前状态 |
+| --- | --- | --- |
+| `firmware/project/` | 接入课程脚手架的 SCons、Kconfig 与板型设置 | 只有接入说明，未导入 SDK 工程 |
+| `firmware/src/app/` | 应用状态机、业务事件、本地计时 | 边界已规定，待实现 |
+| `firmware/src/ui/` | 首页和 Anki/待办/天气/状态页 | 边界已规定，待实现 |
+| `firmware/src/link/` | C 帧解析、会话检查、BLE/UART 接入 | 边界已规定，待实现 |
+| `host/src/studyhub/config.py` | TOML 配置与基本校验 | 已实现基础框架 |
+| `host/src/studyhub/protocol.py` | 有界帧编码/拼接及信封校验 | 已实现基础框架 |
+| `host/src/studyhub/ports.py` | 传输、三项服务和操作存储接口 | 仅接口定义，不是业务实现 |
+| `host/src/studyhub/transports/` | BLE Central、UART 两个实现 | 待首日预研 |
+| `host/src/studyhub/services/` | Anki、Todoist、天气实际客户端 | 待真实接口验证 |
+| `host/src/studyhub/storage/` | SQLite 缓存及操作记录 | 待实现 |
+| `shared/protocol/v1/` | 信封 Schema 与合法样例 | 初版已建立 |
+| `host/tests/` | 协议与配置测试 | 可在无硬件条件下运行 |
+
+## 4. 运行与调度规则
+
+- 电脑链路和心跳独立于云端请求等待；每个服务有独立超时。
+- 三个服务只保留必要的小状态；相同刷新请求可合并，评价和完成操作不能被覆盖。
+- 写入调用先持久化操作编号及参数，再发往服务。恢复时不盲目重放结果不明的写入。
+- Anki 当前卡片在评价前重新核对，专用复习会话不允许电脑同时操作。
+- 天气可缓存；当前值时间与获取时间分开；缺失字段显示暂无。
+- 所有容量和时间阈值集中定义。修改协议上限须同步 Schema、主机实现、C 实现及文档。
+
+## 5. 实现顺序与完成判据
+
+| 顺序 | 增量 | 完成判据 |
+| --- | --- | --- |
+| 1 | 板端脚手架与链路预研 | 真实屏幕显示修改；BLE 双向 1 KB 与断连重连实测，失败则切 UART |
+| 2 | 单服务读取贯通 | 外部服务真实数据经过电脑程序显示到黄山派 |
+| 3 | Anki 复习闭环 | 问题、答案、有效评价、真实记录及下一张一致；重复点击不重复评价 |
+| 4 | 待办和天气闭环 | 真任务读取/完成；真天气及时间/缓存状态正确 |
+| 5 | 本地计时与异常恢复 | 暂停继续、断连、超时、迟到响应、重启行为符合设计 |
+| 6 | 封版 | 真实测试报告、资源记录、固件清单、依赖版本、可复现说明齐全 |
+
+BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最后两天优先实测与归档。当前骨架不提供模拟服务来伪装闭环；需要测试替身时必须放在测试目录并明确标注。
+
+## 6. 版本管理
+
+默认分支 `main` 保存可检查状态，日常实现分支使用 `codex/` 前缀。设计书先独立提交，随后提交工程框架。每次真实验证记录对应提交；未验证条目标为未执行。当前框架的主机检查不能证明固件可编译、BLE 可连接或第三方服务可用。

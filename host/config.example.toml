@@ -1,0 +1,25 @@
+# Copy to config.local.toml. Real tokens stay in environment variables.
+[transport]
+mode = "ble"
+device_name = "StudyHub"
+serial_port = ""
+baudrate = 115200
+
+[anki]
+deck = "StudyHub-Test"
+endpoint = "http://127.0.0.1:8765"
+
+[todoist]
+project_id = ""
+token_env = "STUDYHUB_TODOIST_TOKEN"
+
+[weather]
+# Example only: replace with the actual city and coordinates.
+city = "示例：北京"
+latitude = 39.9042
+longitude = 116.4074
+timezone = "Asia/Shanghai"
+
+[storage]
+# Resolved relative to this configuration file, not the shell working directory.
+data_dir = "../data"
