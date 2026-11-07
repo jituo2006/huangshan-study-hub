@@ -1,0 +1,36 @@
+# Local credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.local.toml
+.DS_Store
+.idea/
+.vscode/
+
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Personal data and runtime state
+data/
+logs/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# SDK and build outputs; final firmware is archived separately
+firmware/build/
+firmware/project/build/
+firmware/project/.sconsign*
+build/
+dist/
+.cache/
