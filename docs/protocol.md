@@ -54,4 +54,17 @@ UART 初定 115200 8N1，承载相同的字节流。应用日志通过 `system.l
 
 Anki 问题和答案分别最多 1024 UTF-8 字节。任务列表标题最多 256 字节，详情最多 512 字节，截断不破坏 UTF-8 且必须说明。所有业务响应最终还须检查整帧不超 4096 字节；超限应返回错误，不发送半截 JSON。
 
-目前 Python 实现覆盖信封和有界拼接，尚未实现握手、服务分发、业务字段校验、持久化去重、BLE 或 UART。Schema 也只验证信封；这些后续能力须分别测试，不以基础编解码测试代替。
+## 5. Anki 本地初版载荷
+
+Anki 本地协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `operation.get`，与未来板端使用相同信封。`system.ping` 不等待 Anki 业务锁。尚未接入 BLE/UART 握手与字节收发。
+
+- `anki.start` 的载荷为空对象，牌组由电脑配置。
+- `anki.reveal` 必须包含 `review_session`、字符串 `card_id` 和正整数 `card_revision`。
+- `anki.grade` 在以上载荷中增加整数 `rating`（1=again、2=hard、3=good、4=easy），且仅接受当前实际提供的选项；顶层必须带 `operation_id`。
+- `anki.end` 接受 `review_session`；存在未知评价时，必须由用户在 Anki 核对后显式发送 `acknowledge_unknown=true`。这只记录人工核对并结束本轮，原记录保持 UNKNOWN，不伪造成功。
+- `system.status` 可用 `payload.refresh=true` 触发只读连接检查。
+- 响应载荷为 `{"result":业务结果,"view":当前复习快照}`；错误响应也尽量附带当前快照。`operation.get` 返回状态和确认元数据，不重放原评价。
+
+快照包括 `state`、`deck`、`review_session`、`card_id`、`card_revision` 和 `confirmed_count`；问题阶段只带问题，答案阶段才带答案与 `ratings`。AnkiConnect 的状态令牌和资料库令牌只在电脑服务内部使用，不发给预览页或板端。
+
+Anki 服务使用新上游 API v1 的 JSON-RPC 端点 `/api/v1`，与本项目共享协议 v1 是两套不同协议。`reviewer.answer` 返回的远端操作编号先记录，轮询得到 succeeded 后才将本地操作标记 CONFIRMED。超时/失联后不自动重新评价。Schema 仍只验证共享信封；操作载荷由协调器和服务校验，后续 C 接入应遵守这些同一约定。

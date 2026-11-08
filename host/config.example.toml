@@ -8,6 +8,8 @@ baudrate = 115200
 [anki]
 deck = "StudyHub-Test"
 endpoint = "http://127.0.0.1:8765"
+# Optional: name of the environment variable containing AnkiConnect's API key.
+key_env = ""
 
 [todoist]
 project_id = ""

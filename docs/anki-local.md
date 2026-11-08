@@ -1,0 +1,91 @@
+# Anki 本地初版使用说明
+
+## 当前功能
+
+读取真实 Anki 问题、揭示答案、按实际提供的选项评价、等待真实提交完成、进入下一张并累计本轮确认数量；支持结束本轮、连接检查和 SQLite 操作去重。命令行与 390×450 浏览器预览共用服务。
+
+服务运行时打开 [本地预览](http://127.0.0.1:8876)。已准备 `StudyHub-Test` 的 10 张原创文本示例卡。隔离资料库位于 `data/anki-sandbox/`，未配置 AnkiWeb 同步。运行的是真实 Anki 和 AnkiConnect，不是模拟卡片或自行重写的调度器。
+
+初版仅支持文本卡片；图片、音频、挖空和公式明确拒绝。问题、答案各不超过 1024 UTF-8 字节。计数只统计本轮，重启电脑程序不恢复本轮计数。
+
+## 当前环境重启
+
+从项目根目录分别打开两个终端。若服务已经运行，不重复启动占用同一端口。
+
+```bash
+# 终端一：运行本项目隔离的 Anki。
+.venv/bin/python scripts/run_anki_sandbox.py --headless
+```
+
+```bash
+# 终端二：运行预览。
+PYTHONPATH=host/src python3 -m studyhub anki serve --config host/config.example.toml
+```
+
+再打开 `http://127.0.0.1:8876`。本机原生 Qt 窗口路径出现过崩溃，当前采用 `--headless` 的离屏与软件渲染，Anki 在后台运行，交互通过预览页完成。没有关闭安全沙箱或修改系统 Qt。
+
+启动脚本在 macOS 上把插件复制到 `data/qt-runtime/`，避免隐藏属性导致 Qt 扫描跳过 `.venv` 中的插件；这些运行副本不进入 Git。停止时在相应终端按 Ctrl+C；评价结果不明时先核对，程序不会自动补交。
+
+## 首次安装
+
+客户端只需要 Python 3.11+ 标准库。已有兼容 Anki Desktop/AnkiConnect 时可直接填写配置，跳过隔离环境安装。本次仅验证 Anki 26.09.4 和以下扩展提交。
+
+当前 macOS arm64 / Python 3.12.5 测试环境的安装步骤：
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r host/requirements-anki-sandbox-macos-arm64.txt
+mkdir -p data/vendor
+git clone https://git.sr.ht/~foosoft/anki-connect data/vendor/anki-connect
+git -C data/vendor/anki-connect checkout c577b44aaadbd72dbc22c823f874a126213fe5c5
+```
+
+启动隔离 Anki 后，首次需要显式创建示例牌组：
+
+```bash
+PYTHONPATH=host/src python3 scripts/seed_anki_demo.py
+```
+
+初始化脚本只添加 `StudyHub-Test` 示例内容，已有卡片则保留、不重复添加。它要求英文 Basic 模板，推荐只用于脚本准备的隔离资料库。Windows/Linux/不同 Python 或 CPU 不直接套用 macOS 版本快照，可使用官方桌面程序和扩展；其他平台全流程未验证。
+
+## 使用自己的文本牌组
+
+复制 `host/config.example.toml` 为 `host/config.local.toml`，修改 `[anki].deck`。初版要求支持新 `/api/v1` 的 AnkiConnect，不自动降级到旧根路径 v6 动作。
+
+```toml
+[anki]
+deck = "自己的文本牌组"
+endpoint = "http://127.0.0.1:8765"
+key_env = ""
+```
+
+若扩展启用 API key，`key_env` 填保存密钥的环境变量名，实际密钥不写入文件或仓库。其他配置段保留，待办项目为空不影响 Anki。
+
+```bash
+PYTHONPATH=host/src python3 -m studyhub anki check --config host/config.local.toml
+PYTHONPATH=host/src python3 -m studyhub anki review --config host/config.local.toml
+```
+
+`check` 只读检查版本、资料库和牌组。`review` 是真实复习，回车揭示、输入评价编号提交，`q` 结束。命令行、预览和 Anki 窗口不要同时切卡/评价；每轮复习由一个入口控制。
+
+## 提交与恢复
+
+每次评价有唯一 `operation_id`，先持久化，再向 Anki 提交，远端最终成功后才确认。相同编号重发只返回原记录；相同编号不同参数拒绝。原生状态令牌由 Anki 校验，不发给板端或页面。
+
+超时、丢确认或进程崩溃可能产生 UNKNOWN。本轮暂停评价，用户到 Anki 核对后可选择“已在 Anki 核对，结束本轮”。原记录仍是 UNKNOWN，不伪造成功。SQLite 位于配置 `data_dir/operations.sqlite3`，不进入 Git；不要删除数据库绕过未知结果检查。
+
+## 验证与接板
+
+37 项自动化测试已通过，包括故障注入。真实集成执行 3 次评价，各重发一次同一操作，Anki 历史只新增 3 条，review ID 与确认结果一致。见[集成证据](../evidence/anki-local-2026-11-08.json)和[预览截图](../evidence/anki-local-preview.jpg)。
+
+下面是显式复验命令，会消耗示例牌组 3 张当前可复习卡并产生真实调度记录，日常启动不用运行它：
+
+```bash
+PYTHONPATH=host/src python3 scripts/check_anki_integration.py
+```
+
+后续复验默认保存至忽略的 `data/anki-integration/latest.json`，不覆盖本次已归档证据；可通过 `--output` 指定其他位置。
+
+后续传输层把板端共享 v1 信封交给 `AnkiRuntime.handle()`，把 `payload.view` 映射到 LVGL 页面。仍需实现 BLE/UART 握手与字节收发，不能把 HTTP 地址直接当蓝牙协议；板端不保存密钥、原生状态令牌或自行调度复习。
+
+黄山派、BLE/UART、板端字体和手感尚未验证，Todoist、天气也尚未接入。

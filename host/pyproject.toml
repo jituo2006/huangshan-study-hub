@@ -14,3 +14,6 @@ studyhub = "studyhub.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+studyhub = ["web/*.html", "web/*.js"]

@@ -28,6 +28,7 @@ class Config:
     longitude: float
     timezone: str
     data_dir: Path
+    anki_key_env: str = ""
 
 
 def _text(table: dict, key: str, *, allow_empty: bool = False) -> str:
@@ -92,6 +93,9 @@ def load_config(path: Path) -> Config:
         or (port_number is not None and port_number == 0)
     ):
         raise ConfigError("Anki endpoint must be a local HTTP endpoint without credentials")
+    key_env = anki.get("key_env", "")
+    if not isinstance(key_env, str) or (key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key_env)):
+        raise ConfigError("anki.key_env must be an environment variable name or empty")
     todoist = sections["todoist"]
     token_env = _text(todoist, "token_env")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", token_env):
@@ -121,4 +125,5 @@ def load_config(path: Path) -> Config:
         longitude=_coordinate(weather, "longitude", -180, 180),
         timezone=timezone,
         data_dir=data_dir.resolve(),
+        anki_key_env=key_env,
     )

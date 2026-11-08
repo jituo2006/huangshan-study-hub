@@ -16,7 +16,7 @@ flowchart LR
     end
     subgraph PC[电脑配套程序]
         Transport[transports]
-        Runtime[后续运行协调器]
+        Runtime[Anki 命令协调器]
         Services[services]
         Storage[storage]
         Transport <--> Runtime
@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 1. **设备层：** 用户交互、状态显示、本地计时、消息收发。没有第三方登录令牌，不直接调用云 API。
-2. **电脑层：** 链路管理、调用协调、数据标准化、外部服务和操作记录。Python 为实现语言；当前 CLI 只提供配置诊断。
+2. **电脑层：** 调用协调、数据标准化、外部服务和操作记录。Python 为实现语言；已有 Anki 本地命令行与浏览器预览，BLE/UART 链路管理待接入。
 3. **协议层：** 位于 `shared/protocol/v1/`，为 BLE 和 UART 共享的应用合同，与具体传输包边界无关。
 
 ## 2. 依赖方向
@@ -55,8 +55,10 @@ host storage → ports + SQLite
 | `host/src/studyhub/protocol.py` | 有界帧编码/拼接及信封校验 | 已实现基础框架 |
 | `host/src/studyhub/ports.py` | 传输、三项服务和操作存储接口 | 仅接口定义，不是业务实现 |
 | `host/src/studyhub/transports/` | BLE Central、UART 两个实现 | 待首日预研 |
-| `host/src/studyhub/services/` | Anki、Todoist、天气实际客户端 | 待真实接口验证 |
-| `host/src/studyhub/storage/` | SQLite 缓存及操作记录 | 待实现 |
+| `host/src/studyhub/services/` | Anki、Todoist、天气实际客户端 | Anki API v1 已真实联调；其余待实现 |
+| `host/src/studyhub/anki_runtime.py` | Anki 信封分发、会话与写入去重 | 已实现本地初版 |
+| `host/src/studyhub/preview.py` | 仅绑定回环地址的小屏预览 | 已完成真实翻卡与评价 |
+| `host/src/studyhub/storage/` | SQLite 缓存及操作记录 | 操作记录已实现；缓存待实现 |
 | `shared/protocol/v1/` | 信封 Schema 与合法样例 | 初版已建立 |
 | `host/tests/` | 协议与配置测试 | 可在无硬件条件下运行 |
 
@@ -80,8 +82,16 @@ host storage → ports + SQLite
 | 5 | 本地计时与异常恢复 | 暂停继续、断连、超时、迟到响应、重启行为符合设计 |
 | 6 | 封版 | 真实测试报告、资源记录、固件清单、依赖版本、可复现说明齐全 |
 
-BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最后两天优先实测与归档。当前骨架不提供模拟服务来伪装闭环；需要测试替身时必须放在测试目录并明确标注。
+BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最后两天优先实测与归档。根据后续用户要求，目前先完成不接板的 Anki 初版，再接入设备链路。应用不提供模拟服务伪装闭环；故障注入替身放在测试目录并明确标注。
 
-## 6. 版本管理
+## 6. Anki 本地实现
+
+`AnkiClient` 访问本机 `/api/v1` JSON-RPC；`ReviewSession` 管理单轮状态和文本卡片；`AnkiRuntime` 使用共享信封并配合 `OperationJournal`，供命令行、预览和未来链路复用。浏览器不直接拿 Anki 密钥和原生状态令牌。
+
+相同底层状态的多次读取可以返回不同不透明令牌，不能比较令牌字符串判断卡片变化。服务保留原令牌，在揭示/评价时由 Anki 原子校验，另外检查卡片 ID、显示面和本项目会话版本。评价等待远端最终成功才确认；下一张读取失败保留上一张的确认，不再次评价。
+
+真实联调组合：Anki 26.09.4、AnkiConnect 上游 `c577b44aaadbd72dbc22c823f874a126213fe5c5`。其他版本未作兼容承诺。
+
+## 7. 版本管理
 
 默认分支 `main` 保存可检查状态，日常实现分支使用 `codex/` 前缀。设计书先独立提交，随后提交工程框架。每次真实验证记录对应提交；未验证条目标为未执行。当前框架的主机检查不能证明固件可编译、BLE 可连接或第三方服务可用。

@@ -1,0 +1,19 @@
+{
+  "record_date": "2026-11-08",
+  "scope": "real local Anki / original StudyHub-Test deck; no board",
+  "anki_version": "26.09.4",
+  "anki_connect_api_major": 1,
+  "scheduler": "sm2",
+  "before_review_count": 1,
+  "after_review_count": 4,
+  "confirmed_reviews": 3,
+  "duplicate_requests": 3,
+  "additional_reviews_from_duplicates": 0,
+  "new_review_ids": [
+    "1794117820904",
+    "1794117821204",
+    "1794117821504"
+  ],
+  "final_view_state": "question",
+  "next_question_available": true
+}

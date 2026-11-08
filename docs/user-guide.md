@@ -1,17 +1,19 @@
-# 框架使用与接入说明
+# 使用与接入说明
 
 ## 当前能做什么
 
-运行本地配置诊断和协议测试，阅读工程边界与共享协议。当前没有可运行的完整桥接服务和可烧录固件；以下命令不会访问板卡、Anki、Todoist 或天气。
+已有 Anki 本地初版，操作方法见 [Anki 本地试用](anki-local.md)。运行服务时打开 [本地预览](http://127.0.0.1:8876)，可以进行真实词卡复习。BLE/UART 和可烧录固件仍未接入。
 
 从仓库根目录执行：
 
 ```bash
 PYTHONPATH=host/src python3 -m studyhub doctor --config host/config.example.toml
 PYTHONPATH=host/src python3 -m unittest discover -s host/tests -v
+PYTHONPATH=host/src python3 -m studyhub anki check --config host/config.example.toml
+PYTHONPATH=host/src python3 -m studyhub anki serve --config host/config.example.toml
 ```
 
-项目要求 Python 3.11+。Windows 使用对应终端设置 `PYTHONPATH=host/src` 后执行同样的 Python 模块命令；Windows 全流程尚未验证。
+项目要求 Python 3.11+。`doctor` 和逻辑测试不访问设备/服务，`anki check` 要求本机 Anki 与新扩展运行，`anki serve` 提供真实 Anki 操作的本地预览。Windows 使用对应终端设置 PYTHONPATH；Windows 全流程尚未验证。
 
 ## 配置准备
 
@@ -31,4 +33,4 @@ PYTHONPATH=host/src python3 -m unittest discover -s host/tests -v
 3. Anki Desktop 与可兼容的 AnkiConnect；专用文本测试牌组。
 4. Todoist 测试项目和个人令牌；天气城市配置。
 
-BLE 可先用 USB 供电，不要求额外购买电池。运行桥接前先完成小规模真实调用，更新测试报告后再标记业务完成。
+BLE 可先用 USB 供电，不要求额外购买电池。Anki 的已执行主机与真实服务检查见测试报告；Todoist、天气及所有板端检查仍待完成。预览不能替代整机验收。

@@ -10,7 +10,8 @@
 | 工程目录、依赖方向、通信约定 | 已建立 |
 | 电脑端配置诊断、协议编解码 | 框架基础能力，可运行本地检查 |
 | BLE / UART 真实通信 | 待预研与实现 |
-| Anki / Todoist / 天气真实服务 | 待预研与实现 |
+| Anki 本地初版 | 已接入真实 AnkiConnect；支持问题、揭示、评价、下一张与去重 |
+| Todoist / 天气真实服务 | 待预研与实现 |
 | 黄山派固件、实物验收 | 待接入课程脚手架；当前不能构建完整固件 |
 
 ## 文档入口
@@ -18,6 +19,7 @@
 - [产品设计书](docs/学习与日程桌面终端_设计书_v0.1.md)：功能需求、三项业务、交互、状态、验收和时间安排。
 - [整体框架](docs/architecture.md)：目录、模块职责、依赖方向、实施顺序。
 - [协议约定](docs/protocol.md)：BLE/UART 共用消息格式、UUID、容量、会话和写入处理。
+- [Anki 本地初版](docs/anki-local.md)：试用、重启、依赖与接板入口。
 - [开发日志](docs/development-log.md)、[测试报告](docs/test-report.md)、[使用与开发说明](docs/user-guide.md)、[第三方清单](docs/third-party.md)。
 
 ## 运行框架检查
@@ -31,6 +33,26 @@ PYTHONPATH=host/src python3 -m unittest discover -s host/tests -v
 
 `doctor` 仅检查本地配置并列出待完成的接入条件，不连接板卡或服务。配置样例中的牌组、项目和城市应替换为自己的配置。实际配置可保存为 `host/config.local.toml`，此类文件已被 Git 忽略。
 
+## 本地试用 Anki
+
+已准备项目隔离 Anki 资料库和 10 张原创文本示例卡。服务运行时打开 [本地预览](http://127.0.0.1:8876)，可按 390×450 小屏尺寸试用。命令行与预览使用同一个业务协调器，不需要连接黄山派。
+
+如果服务已停止，从项目根目录分别打开两个终端：
+
+```bash
+# 终端一：项目 .venv 中的 Anki，资料库位于 data/anki-sandbox。
+.venv/bin/python scripts/run_anki_sandbox.py --headless
+```
+
+```bash
+# 终端二：本地预览。客户端本身仅使用 Python 标准库。
+PYTHONPATH=host/src python3 -m studyhub anki serve --config host/config.example.toml
+```
+
+也可运行 `anki check` 检查连接，或运行 `anki review` 进行终端交互，配置参数相同。完整安装与首次示例卡准备见 [Anki 使用说明](docs/anki-local.md)。
+
+本地 37 项测试通过；真实集成新增 3 条复习记录，同一操作各重发一次无额外记录。见 [集成证据](evidence/anki-local-2026-11-08.json)。这不代表板端、蓝牙或其他两个服务已通过验收。
+
 ## 工程结构
 
 ```text
@@ -39,12 +61,15 @@ host/src/studyhub/          电脑端 Python 包
   config.py                配置读取与校验
   protocol.py              有界 JSON 帧编解码
   ports.py                 传输、服务、操作记录的接口
+  anki_runtime.py          Anki 命令协调与写入去重
+  anki_cli.py / preview.py 命令行和本地小屏预览
   transports/              BLE / UART 的实现位置
-  services/                Anki / Todoist / 天气的实现位置
-  storage/                 SQLite 操作记录与缓存的实现位置
+  services/                已接入 Anki；Todoist / 天气待实现
+  storage/                 SQLite 写操作记录；其他缓存待实现
 shared/protocol/v1/        共同消息 Schema 和示例
 host/tests/                可独立运行的基础逻辑测试
 docs/                      设计、工程约定与真实研发记录
+scripts/                   隔离 Anki 启动、示例卡初始化与显式集成验证
 .github/workflows/         电脑端基础检查
 ```
 

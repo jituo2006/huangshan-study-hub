@@ -24,7 +24,10 @@
     "op": "anki.grade",
     "operation_id": "op-008",
     "status": "ok",
-    "payload": {"confirmed": true, "confirmed_count": 4}
+    "payload": {
+      "result": {"confirmed": true, "card_id": "1234567890123", "review_id": "1234567890999", "confirmed_count": 4},
+      "view": {"state": "question", "deck": "StudyHub-Test", "review_session": "a-003", "card_id": "1234567890124", "card_revision": 3, "confirmed_count": 4, "message": "", "question": "next word"}
+    }
   },
   {
     "v": 1,

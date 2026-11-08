@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyHub · Anki 本地预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1ef;color:#162c2b;font:15px system-ui,-apple-system,sans-serif;min-height:100vh;display:grid;place-content:center;gap:20px;padding:24px}header.page{display:flex;justify-content:space-between;align-items:end;gap:24px;width:min(100%,700px)}h1{font-size:24px;margin:6px 0}small,.muted{color:#60756f}.eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;color:#477766}.workspace{display:flex;gap:24px;align-items:start}.device{width:390px;height:450px;background:#fafbf8;border-radius:24px;overflow:hidden;border:1px solid #d6dfd8;box-shadow:0 16px 50px #23433718;display:flex;flex-direction:column}.bar{background:#183d35;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;font-size:13px}.bar span:last-child{font-size:11px;color:#a9c5b7}.card{padding:18px 20px;display:flex;flex:1;flex-direction:column;min-height:0}.meta{display:flex;justify-content:space-between;font-size:11px;color:#61776e}.content{flex:1;overflow:auto;white-space:pre-wrap;padding:16px 0;font-size:22px;line-height:1.55;overflow-wrap:anywhere}.content.answer{font-size:18px}.question-caption{font-size:13px;color:#61776e;margin-bottom:12px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{border:1px solid #d2ded6;border-radius:10px;background:#fff;color:#183d35;padding:12px 8px;font-size:14px;cursor:pointer;min-height:44px}button.primary{background:#236b50;color:#fff;border-color:#236b50}button:disabled{opacity:.45;cursor:wait}.wide{grid-column:1/-1}.bottom{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:11px;color:#61776e}.link{border:0;background:transparent;padding:0;min-height:24px;font-size:12px}.side{width:250px;background:#ffffffa8;border:1px solid #dae2dc;border-radius:16px;padding:20px;line-height:1.7}.side h2{font-size:15px;margin:0 0 10px}.side p{font-size:13px;margin:8px 0}.notice{font-size:12px;border-radius:8px;background:#fff0dd;color:#81551c;padding:10px;margin-bottom:10px;display:none;white-space:pre-wrap}.foot{font-size:12px;color:#60756f;max-width:670px;line-height:1.7}@media(max-width:740px){.workspace{display:block}.side{width:390px;margin-top:16px}header.page{width:390px}.device{max-width:calc(100vw - 32px)}body{padding:16px}.side,header.page{max-width:calc(100vw - 32px)}}
+</style>
+<header class="page"><div><div class="eyebrow">STUDYHUB / LOCAL PROTOTYPE</div><h1>把一张卡，认真记住。</h1></div><small>390 × 450</small></header>
+<main class="workspace">
+<section class="device" aria-label="黄山派尺寸的 Anki 预览">
+<div class="bar"><strong>Anki 词卡</strong><span id="connection">待检查</span></div>
+<div class="card"><div class="meta"><span id="deck">加载配置</span><span id="count">本轮 0 张</span></div>
+<div id="notice" class="notice" role="alert"></div><div id="content" class="content">连接电脑上的 Anki，开始一轮专注复习。</div><div id="actions" class="actions"></div>
+<div class="bottom"><button class="link" id="check">检查连接</button><button class="link" id="end">结束本轮</button></div></div>
+</section>
+<aside class="side"><h2>本地试用</h2><p>① 保持专用 Anki 窗口运行。</p><p>② 检查连接，开始本轮。</p><p>③ 先回忆，再揭示答案。</p><p>④ 按实际记忆程度评价。</p><hr><p class="muted" id="details">当前仅接入 Anki。后续板端可复用同一组命令与服务。</p><p class="muted">初版使用文本牌组；复习期间请在这个页面操作，避免同时切换 Anki 卡片。</p></aside>
+</main><div class="foot">真实卡片与调度来自 Anki Desktop。板卡、蓝牙、待办与天气尚未在此页面接入。页面不连接 AnkiWeb，也不上传词卡。</div>
+<script src="/preview.js" defer></script>
+</html>
