@@ -10,7 +10,7 @@
 ## 环境与依据
 
 - 课程提供的 `course_starter.zip`，归档 SHA256：`364efa73289e6217991354b297f00bda42a9d253fa2eb4a941fa3fb6b10b897e`。只导入必要 `project/`、`src/` 构建文件及其许可，不执行归档中的仓库初始化/全局配置脚本，也不以归档文档覆盖本项目规则。
-- SDK v2.5.1：`421126d9f476ed8e2a6f0b0ca28a9f241c182e65`，来自 [OpenSiFli 官方仓库](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.1)。工具/SDK/原固件备份均位于忽略的 `data/`。
+- SDK v2.5.1：`421126d9f476ed8e2a6f0b0ca28a9f241c182e65`，来自 [OpenSiFli 官方仓库](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.1)。首次调试使用了 data 内的临时 SDK/工具副本；现统一到用户通过 CodeKit 配置的 `~/SiFli-SDK/v2.5.1` 与 `~/.sifli`，不再维护项目内重复环境。原固件读回备份失败，只有重建固件与调试证据归档。
 - 板型 `sf32lb52-lchspi-ulp`；其 BSP `bsp_pinmux.c` 指定 PA18/PA19 为 **USART1**，本次使用 `uart1`，不依照其他板型猜测引脚。
 - 已识别 USB VID `1a86` / PID `7523`，本机端口 `/dev/cu.usbserial-1130`。端口是机器本地信息，运行配置放 `host/config.local.toml`。
 - 初始实物日志为 SDK 2.5.1、`Hello world!`、RT-Thread MSH；实测 **1000000 8N1** 可读，115200 不可读。本次保留 1000000，修订协议中“初定 115200”的值。
@@ -27,24 +27,35 @@ UART 是首次接板调试链路，BLE 尚未通过连接、吞吐和重连验�
 
 ## 安装、构建与使用
 
-以下从项目根目录执行。已有安装不用重复下载；SDK 与所有工具放在忽略的 data 中。
+当前本机与 VS Code CodeKit 1.4.4 共用以下环境，不需要再运行 SDK 安装脚本：
+
+| 位置 | 内容 | 是否保留 |
+| --- | --- | --- |
+| `~/SiFli-SDK/v2.5.1` | SDK、BSP，以及 RT-Thread/LVGL 等固件组件源码 | 保留，唯一 SDK |
+| `~/.sifli` | SDK 配套 Python、ARM GCC、sftool 与官方环境状态 | 保留，与 CodeKit 共用 |
+| 项目 `.venv` | 电脑端 Anki/Qt、串口配套程序环境 | 保留，用途独立于 SDK |
+| 项目 `data/qt-runtime` | 本机 Anki Qt 插件适配 | 保留，当前 Anki 进程需要 |
+| 项目 `data/anki-sandbox`、`data/operations.sqlite3` | 测试词库、复习记录与写操作确认日志 | 保留，不能当构建缓存删除 |
+| 项目 `data/firmware-archive/d931787` | 清理前已烧录固件及调试 ELF | 保留，供旧实测证据追溯 |
+
+从项目根目录构建：
 
 ```bash
-git clone --depth 1 --branch v2.5.1 https://github.com/OpenSiFli/SiFli-SDK.git data/SiFli-SDK
-git -C data/SiFli-SDK submodule update --init --depth 1
-export SIFLI_SDK_TOOLS_PATH="$PWD/data/sifli-tools"
-export UV_CACHE_DIR="$PWD/data/uv-cache"
-export SIFLI_SDK_MIRROR_CHINA=1
-(cd data/SiFli-SDK && ./install.sh)
 bash scripts/build_firmware.sh
+# 可选：原生 C 解码检查也使用同一个共享 SDK
+python3 scripts/check_c_protocol.py
 ```
 
-需要 uv 已在 PATH 中。使用 SDK 默认安装目标；首次尝试 `--targets sf32lb52x` 只安装了 sftool，激活时提示缺 GCC，重新默认安装后通过。
+脚本默认选择 `~/SiFli-SDK/v2.5.1` 和 `~/.sifli`，检查版本后激活现有环境，再构建 `sf32lb52-lchspi-ulp`。其他机器可通过 `SIFLI_SDK_PATH` / `SIFLI_SDK_TOOLS_PATH` 指向已有安装，不自动另装一套 SDK。uv 需已安装；脚本兼容常用的 `~/.local/bin`。
+
+**RT-Thread 和 LVGL 的必要性：** 两者已经包含在 SDK 中，没有作为独立电脑应用安装。`rtos/rtthread` 提供固件线程、调度、队列、串口设备接口；`external/lvgl_v9` 提供屏幕、字体和触摸控件，另由 `middleware/lvgl` 对接板卡显示驱动。当前页面及线程架构直接依赖它们，移除会导致固件无法编译/运行。LVGL 9.4.0 是 SDK v2.5.1 自带的组件版本，不是额外升级 SDK。
+
+清理范围仅为项目内临时 `data/SiFli-SDK`、`data/sifli-tools`、`data/uv-cache` 及旧 SDK 路径对应的构建缓存；用户 SDK、CodeKit 全局配置、Anki 环境和运行数据不随之删除。
 
 下载前按 Ctrl+C 停止配套程序，确认端口没有串口监视器占用。使用生成脚本：
 
 ```bash
-export PATH="$PWD/data/sifli-tools/tools/sftool/0.2.5:$PATH"
+. "$HOME/SiFli-SDK/v2.5.1/export.sh"
 bash firmware/project/build_sf32lb52-lchspi-ulp_hcpu/uart_download.sh /dev/cu.usbserial-1130
 ```
 

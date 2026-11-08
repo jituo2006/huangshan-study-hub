@@ -6,11 +6,11 @@
 | --- | --- | --- | --- |
 | 课程指导手册 | 需求、验收、平台依据 | 2026-11-07 阅读；不分发原 PDF | 按课程提供渠道取得 |
 | course_starter | 固件基础 | 已导入课程 zip 必要构建文件；SHA256 见 board-bringup | 保留所附 LICENSE-SiFli-SDK-Apache-2.0.txt 与源文件来源注释；不为课程资源添加新许可。应用 main/SConscript/proj.conf 已修改，构建骨架保留 |
-| SiFli SDK | 固件 BSP/构建/驱动 | 已安装 v2.5.1，421126d9f476ed8e2a6f0b0ca28a9f241c182e65；真实构建/下载 | [官方源码](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.1)，Apache-2.0 及各组件自身许可；SDK 位于忽略的 data，不整包上传；工作区未修改 SDK |
+| SiFli SDK | 固件 BSP/构建/驱动 | 已安装 v2.5.1，421126d9f476ed8e2a6f0b0ca28a9f241c182e65；真实构建/下载 | [官方源码](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.1)，Apache-2.0 及各组件自身许可；当前统一使用 ~/SiFli-SDK/v2.5.1，与 CodeKit 共用；删除项目 data 中的重复副本，不修改共享 SDK |
 | RT-Thread / LVGL | 板端线程、显示与触摸 | SDK 自带 RT-Thread 头文件 3.1.3、LVGL 9.4.0 | 各自 Apache-2.0 / MIT，保留 SDK 内原始许可；不把 RT-Thread 版本误写为 SDK 版本 |
 | cJSON | 板端 JSON 解析 | SDK 自带 cJSON-1.7.17，实际参与构建 | MIT，SDK 内 LICENSE 与源码头均保留；不复制组件源码到本项目 |
 | Source Han Sans CJK 字体 | 板端有限中文显示 | SDK/LVGL 自带 16px CJK 子集 | [原字体](https://github.com/adobe-fonts/source-han-sans) SIL OFL-1.1；使用已有 LVGL 资源，未另下载/改造字体；不承诺全部汉字覆盖 |
-| ARM GCC / sftool / SCons | 编译/烧录 | 官方安装器实际安装 GCC 工具记录 14.2.1（归档名14.2.0）、sftool 0.2.5、SCons 4.10.1 | 官方工具保留各自许可，均位于忽略的 data；sftool 两次读回备份失败，不把备份记为成功 |
+| ARM GCC / sftool / SCons | 编译/烧录 | 官方安装器实际安装 GCC 工具记录 14.2.1（归档名14.2.0）、sftool 0.2.5、SCons 4.10.1 | 当前统一到 ~/.sifli，保留各自许可；项目 data 中临时副本已清理；sftool 两次读回备份失败，不把备份记为成功 |
 | Python | 电脑端框架 | 本机 3.12.5，项目要求 3.11+ | 标准库运行，不复制解释器 |
 | Anki / aqt | 真实词卡与调度服务 | 已安装并验证 26.09.4；项目隔离资料库 | 包元数据 AGPL-3.0-or-later；[官方 Python 运行资料](https://github.com/ankitects/anki/blob/main/pylib/README.md)；程序包保存在忽略的 .venv 中 |
 | AnkiConnect | 本机 API v1 | 已验证上游提交 `c577b44aaadbd72dbc22c823f874a126213fe5c5` | GPL-3.0-or-later，作者 Alex Yatskov；[上游](https://git.sr.ht/~foosoft/anki-connect)。源码/插件仅保存在 data，复制时保留原 LICENSE；项目不分发该源代码 |

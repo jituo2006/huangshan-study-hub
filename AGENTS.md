@@ -23,6 +23,7 @@
 - 初期 Python 逻辑优先使用标准库；接入第三方库时核对当前文档、实际安装版本并更新第三方清单。依赖未安装不得假写锁文件。
 - 当前主机检查：`PYTHONPATH=host/src python3 -m unittest discover -s host/tests -v`。
 - 固件必须从课程确认的 `course_starter` 或等效最小工程接入，使用 SDK v2.5.1、RT-Thread、LVGL v9 和板型 `sf32lb52-lchspi-ulp`；其他选择须记录原因。
+- 本机与 VS Code CodeKit 共用 `~/SiFli-SDK/v2.5.1` 和 `~/.sifli`；不要在项目 data 中另装 SDK/工具链。RT-Thread/LVGL 使用此 SDK 自带源码，无须独立安装。其他机器可用 SIFLI_SDK_PATH/SIFLI_SDK_TOOLS_PATH 指定已有环境。
 - 未取得正确板卡与串口前不烧录；烧录时释放配套程序/串口监视器占用的端口。
 
 ## 数据与提交

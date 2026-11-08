@@ -4,6 +4,7 @@ Requires the same SDK cJSON source used by the board; does not claim hardware I/
 """
 import ctypes
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -15,8 +16,11 @@ from studyhub.protocol import FrameDecoder, encode_frame
 
 
 def main():
-    sdk = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data/SiFli-SDK"
+    sdk = (Path(sys.argv[1]) if len(sys.argv) > 1 else
+           Path(os.environ.get("SIFLI_SDK_PATH") or os.environ.get("SIFLI_SDK") or Path.home() / "SiFli-SDK/v2.5.1")).expanduser()
     cjson = sdk / "external/cJSON-1.7.17"
+    if not (cjson / "cJSON.c").is_file():
+        raise SystemExit("找不到共享 SDK 的 cJSON；请设置 SIFLI_SDK_PATH 或传入 SDK 路径。")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "rtthread.h").write_text("#include <stdlib.h>\n#include <string.h>\n#define rt_malloc malloc\n#define rt_free free\n#define rt_realloc realloc\n#define rt_memcpy memcpy\n#define rt_memset memset\n")

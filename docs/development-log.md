@@ -58,3 +58,13 @@
 - 本次把既有本地 Anki 初版、板卡 UART 增量及本条流程记录推送到 codex/anki-local-prototype，不改变板卡运行程序，也不新增功能。
 - 编译环境经本机核对：Darwin arm64，SDK v2.5.1，ARM GCC 14.2.1；构建脚本为 scripts/build_firmware.sh，调用指定板型 SCons。编译发生在本地 Mac，生成 ARM 固件后通过板载 USB 串口下载。
 - 本次仅改流程说明，无代码逻辑变更，未重跑测试。
+
+## 2026-11-09：统一 CodeKit 与命令行环境、清理重复副本
+
+- 用户已安装 CodeKit 1.4.4，配置 SDK 为 ~/SiFli-SDK/v2.5.1。核对 SDK 提交与项目临时副本相同（421126d9），两个子模块版本一致，共享工具环境 ~/.sifli 已安装 GCC 14.2.1/sftool 0.2.5。
+- 预期：切换后使用共享 SDK 成功构建，再清理项目内重复环境；Anki/串口运行和旧实测固件记录保持可追溯，不因本次环境整理重新烧录。
+- build_firmware.sh 默认改为共享 SDK/工具目录，取消项目私有 UV_CACHE_DIR；增加 SDK 版本检查。C 原生检查脚本使用同一共享 SDK。更新 AGENTS 和使用说明，避免后续再安装一套。
+- 先归档已烧录固件/ELF 到忽略的 data/firmware-archive/d931787，再移走旧构建缓存，从共享环境全新构建通过。906 条编译记录没有旧 data SDK/工具路径，C 解码器 17 项原生检查通过。
+- 删除 data/SiFli-SDK、data/sifli-tools、data/uv-cache 和移走的旧构建缓存，共释放约 3.417 GiB（du 计量，3,668,709,376 字节）。共享 SDK、~/.sifli、VS Code 配置未删除；.venv、Qt 适配、Anki 资料库、操作日志保留。
+- RT-Thread 位于共享 SDK 的 rtos/rtthread，LVGL 9.4.0 位于 external/lvgl_v9，显示适配位于 middleware/lvgl；它们是固件必需的 SDK 组件，没有作为独立电脑应用另外安装。
+- 本次没有变更固件业务逻辑、没有重新烧录，也未重复运行完整主机测试。新构建与旧实测固件分开记录，见 evidence/sdk-environment-cleanup-2026-11-09.json。按用户约定直接提交并推送当前功能分支。

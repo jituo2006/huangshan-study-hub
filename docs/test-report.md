@@ -98,3 +98,11 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 完整 T01～T19 | 未满足全部判据 | BLE、1KB/5重连、10评价、长稳、待办/天气等继续保留未执行 |
 
 证据：[课程启动日志](../evidence/board-starter-2026-11-08.log)、[修复后 UI 启动](../evidence/board-anki-boot-2026-11-08.log)、[真实握手](../evidence/board-uart-handshake-2026-11-08.json)、[4 次真实评价核对](../evidence/board-anki-integration-2026-11-09.json)。硬故障原日志与构建失败日志保留在忽略的 data/board-debug，最终清单只保存诊断结果和哈希，不含个人卡片全文。
+
+## 6. 共享 SDK 环境清理：2026-11-09
+
+- 核对 CodeKit 1.4.4 配置与 SDK 提交/子模块：共享 ~/SiFli-SDK/v2.5.1、工具 ~/.sifli，与临时副本版本一致。
+- 移走旧构建目录后全新构建通过；906 条编译命令均不引用旧 data/SiFli-SDK 或 data/sifli-tools。
+- C 原生解码 17 项检查在共享 SDK 下通过；脚本语法和改动差异检查通过。本次不涉及业务变化，未重跑完整 42 项主机测试或实物验收。
+- 清理约 3.417 GiB 的项目内重复 SDK、工具、缓存；旧已烧录固件保存在 data/firmware-archive/d931787。
+- 未烧录本次新构建，不能把以前的触摸/评价结果移记到此二进制；旧 board-firmware 清单保持不变，新构建哈希见 [清理记录](../evidence/sdk-environment-cleanup-2026-11-09.json)。

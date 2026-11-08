@@ -80,3 +80,7 @@ Anki 使用指定的文本牌组和独占桌面复习会话；待办以 Todoist 
 电脑必须运行。BLE 无线传输不意味着设备已经支持电池独立运行。接口和硬件未经实测的部分不计为完成。
 
 课程指导手册、SDK、个人词库、账号令牌和运行数据库不随源码上传。本项目为独立课程原型，非 Anki、Todoist 或天气服务的官方产品。
+
+## 固件构建环境
+
+本机与 VS Code CodeKit 共用 `~/SiFli-SDK/v2.5.1` 和 `~/.sifli`。从根目录执行 `bash scripts/build_firmware.sh`；无需在项目内再装 SDK。RT-Thread 与 LVGL 9.4.0 都是此 SDK 自带、随固件编译的必要组件。环境位置和清理边界见[板卡接入说明](docs/board-bringup.md)。电脑端 Anki 的 `.venv` 用途不同，继续保留。

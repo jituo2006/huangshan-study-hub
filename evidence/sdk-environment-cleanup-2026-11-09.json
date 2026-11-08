@@ -1,0 +1,63 @@
+{
+  "recorded_at": "2026-11-09T00:45:15.355792+08:00",
+  "scope": "remove project-local duplicate SDK/tools after clean build with existing shared SDK",
+  "removed": [
+    {
+      "path": "data/SiFli-SDK",
+      "allocated_bytes_before_removal": 2167947264
+    },
+    {
+      "path": "data/sifli-tools",
+      "allocated_bytes_before_removal": 1273749504
+    },
+    {
+      "path": "data/uv-cache",
+      "allocated_bytes_before_removal": 123277312
+    },
+    {
+      "path": "data/sdk-cleanup/previous-build",
+      "allocated_bytes_before_removal": 103735296
+    }
+  ],
+  "allocated_bytes_removed": 3668709376,
+  "shared_sdk": "~/SiFli-SDK/v2.5.1",
+  "shared_tools": "~/.sifli",
+  "sdk_commit": "421126d9f476ed8e2a6f0b0ca28a9f241c182e65",
+  "codekit_version": "1.4.4",
+  "build": "success using shared SDK and tools; 906 compile entries contain no old SDK/tool paths",
+  "native_c_checks": 17,
+  "flashed": false,
+  "board_runtime": "unchanged; prior flashed image retained under data/firmware-archive/d931787",
+  "preserved": [
+    ".venv",
+    "data/qt-runtime",
+    "data/anki-sandbox",
+    "data/operations.sqlite3",
+    "data/vendor/anki-connect",
+    "data/board-debug",
+    "data/firmware-archive/d931787",
+    "~/SiFli-SDK/v2.5.1",
+    "~/.sifli"
+  ],
+  "new_build_images": {
+    "main.bin": {
+      "bytes": 821460,
+      "sha256": "81d43d796777a90eedd6ad6c0fb6df531f5d8eaa3eb075983ca22f296ae0c671"
+    },
+    "bootloader/bootloader.bin": {
+      "bytes": 58492,
+      "sha256": "753ab389c0eaf0ccb8db6534dee094479fd9502b596270ac62c73349789041f4"
+    },
+    "ftab/ftab.bin": {
+      "bytes": 11288,
+      "sha256": "785d6f3ec67b1f9936883d386b18295c3ab894b27c526b15c2fb845322a1c841"
+    }
+  },
+  "post_cleanup_build": "success; shared SDK works after duplicate environments removed",
+  "anki_after_cleanup": {
+    "anki_version": "26.09.4",
+    "api_major": 1,
+    "deck_exists": true,
+    "runtime_processes_unchanged": true
+  }
+}
