@@ -3,7 +3,7 @@
 mode = "ble"
 device_name = "StudyHub"
 serial_port = ""
-baudrate = 115200
+baudrate = 1000000
 
 [anki]
 deck = "StudyHub-Test"

@@ -1,0 +1,130 @@
+SFBL
+Serial:c2,Chip:4,Package:3,Rev:3  Reason:00000000
+
+ \ | /
+- SiFli Corporation
+ / | \     build on Nov  8 2026, 2.5.1 build 421126d9
+ 2020 - 2022 Copyright by SiFli team
+aw32001_init ok,  time consum: 0.00 ms.
+mount /dev sucess
+[I/drv.rtc] PSCLR=0x80000100 DivAI=128 DivAF=0 B=256
+[I/drv.rtc] RTC use LXT RTC_CR=00000001
+
+[I/drv.rtc] Init RTC, wake = 0
+
+[I/drv.audprc] init 00 ADC_PATH_CFG0 0x606
+
+[I/drv.audprc] HAL_AUDPRC_Init res 0
+
+[I/drv.audcodec] HAL_AUDCODEC_Init res 0
+
+LV_MEM_RT: using rt_malloc path (psram private heap build condition not met)
+[I/DBG] drv_gpu opened.
+[32;22m[I/FAL] Flash Abstraction Layer (V0.5.99) initialize success.[0m
+[32;22m[I/FAL] The FAL MTD NOR device (dfu) created successfully[0m
+[32;22m[I/FAL] The FAL MTD NOR device (ble) created successfully[0m
+call par CFG1(3313)
+fc 9, xtal 2000, pll 2099
+call par CFG1(3313)
+fc 7, xtal 2000, pll 1682
+[I/drv.rgb] rgbled register success, supporting 1 LEDs
+[32m[I/TOUCH] Regist touch screen driver, probe=120769dd [0m
+[studyhub] studyhub-uart-0.1 / SDK 2.5.1 / LVGL v9
+[I/DBG] [NONE] -> [OPENING]
+[I/DBG] open
+[I/DBG] HW open
+[I/DBG] Try registered LCD driver...
+msh />tem.hello","payload":{"protocol":1}}#{sc��&&+��W���KG'�&�6�[7n��ّ,"op":"sys$$����: command not found.
+msh />
+CO5300_ReadID 0x331100 
+[I/co5300] LCD module use CO5300 IC 
+
+
+CO5300_ReadID 0x331100 
+[I/co5300] LCD module use CO5300 IC 
+
+[I/DBG] Found lcd co5300 id:331100h
+[I/DBG] HW open done.
+[I/DBG] [OPENING] -> [INITIALIZED]
+[I/DBG] open done.
+ sp: 0x20028750
+psr: 0x61000000
+r00: 0x00000000
+r01: 0xffffffff
+r02: 0x0005b25c
+r03: 0x000299b8
+r04: 0x20029924
+r05: 0x0000032c
+r06: 0x20029690
+r07: 0x2002403c
+r08: 0x2002406c
+r09: 0x20024064
+r10: 0xdeadbeef
+r11: 0xdeadbeef
+r12: 0x120817b9
+ lr: 0x0000000c
+ pc: 0x1207a926
+hard fault on thread: main
+
+=====================
+PSP: 0x200286bc, MSP: 0x20001fbc
+===================
+Thread Info        
+===================
+thread   pri  status      sp      top     stack size max used left tick  error
+-------- ---  ------- ---------- ---------- ----------  ------  ---------- ---
+lcd_task  12  suspend 0x2001c580 0x2001c64c 0x00000800    25%   0x00000007 000
+tshell    20  suspend 0x2002a8d0 0x2002a9c4 0x00001000    09%   0x00000007 000
+tidle     31  ready   0x20023eb0 0x20023f04 0x00000200    17%   0x0000001f 000
+timer      4  suspend 0x2001cdf8 0x2001ce4c 0x00000400    08%   0x00000009 000
+main      19  ready   0x20028658 0x20028804 0x00003000    05%   0x00000014 000
+===================
+Mailbox Info       
+===================
+mailbox entry size suspend thread
+------- ----  ---- --------------
+===================
+MessageQueue Info  
+===================
+msgqueue entry suspend thread
+-------- ----  --------------
+drv_lcd  0000  1:lcd_task�
+===================
+Mutex Info         
+===================
+mutex      owner  hold suspend thread
+-------- -------- ---- --------------
+rgb_drv  (NULL)   0000 0
+rtc      (NULL)   0000 0
+fslock   (NULL)   0000 0
+i2c_bus_ (NULL)   0000 0
+i2c_bus_ (NULL)   0000 0
+i2c_bus_ (NULL)   0000 0
+===================
+Semaphore Info     
+===================
+semaphore v   suspend thread
+-------- --- --------------
+lcd_msg  000 0
+lcd_draw 000 0
+drv_lcd  001 0
+shrx     000 0
+ft6146   000 0
+epic     001 0
+aes_drv  001 0
+drv_eDma 001 0
+gpadc    001 0
+i2c4     000 0
+i2c2     000 0
+i2c1     000 0
+heap     000 0
+flash2   001 0
+===================
+Memory Info     
+===================
+total memory: 374152 used memory : 25752 maximum allocated memory: 25836
+===================
+MemoryHeap Info     
+===================
+memheap  pool size  max used size available size
+------- ---------- ------------- --------------

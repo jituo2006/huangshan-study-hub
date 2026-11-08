@@ -33,7 +33,7 @@ class ConfigTests(unittest.TestCase):
         replacements = [
             ('mode = "ble"', 'mode = "wifi"'),
             ('mode = "ble"', 'mode = "uart"'),
-            ('baudrate = 115200', 'baudrate = true'),
+            ('baudrate = 1000000', 'baudrate = true'),
             ('latitude = 39.9042', 'latitude = 100'),
             ('latitude = 39.9042', 'latitude = nan'),
             ('longitude = 116.4074', 'longitude = true'),
@@ -48,6 +48,7 @@ class ConfigTests(unittest.TestCase):
             path = Path(directory) / "bad.toml"
             for before, after in replacements:
                 with self.subTest(setting=before):
+                    self.assertIn(before, original)
                     path.write_text(original.replace(before, after))
                     with self.assertRaises(ConfigError):
                         load_config(path)

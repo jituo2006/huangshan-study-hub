@@ -6,4 +6,4 @@ Python 3.11+，当前基础代码只使用标准库。运行命令见根目录 R
 
 客户端不需要第三方 HTTP/数据库 Python 库。隔离 Anki 桌面测试环境依赖 aqt 和 Qt，实际版本记录在 `requirements-anki-sandbox-macos-arm64.txt`；这是 macOS arm64 测试环境快照，不是跨平台通用依赖。
 
-BLE 候选为 Bleak，UART 候选为 pyserial；仍未安装或验证。详细使用方式见 `docs/anki-local.md`。
+UART 已使用实际安装的 pyserial 3.5 完成板卡握手和 Anki 联调；版本见 `requirements-uart.txt`。运行 `anki bridge --config host/config.local.toml`，配置 `mode="uart"` 与实际端口/1000000 波特率。BLE 尚未实现。见 `docs/board-bringup.md`。

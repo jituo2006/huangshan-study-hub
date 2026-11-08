@@ -1,0 +1,82 @@
+[
+  {
+    "v": 1,
+    "type": "response",
+    "session": "bringup-readonly",
+    "op": "system.hello",
+    "request_id": "hello-probe",
+    "status": "ok",
+    "payload": {
+      "protocol": 1,
+      "firmware": "studyhub-uart-0.1",
+      "device_instance": "board-1a14c77e5c1e242e",
+      "capabilities": [
+        "anki"
+      ]
+    }
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "bringup-readonly",
+    "op": "system.hello",
+    "request_id": "hello-probe",
+    "status": "ok",
+    "payload": {
+      "protocol": 1,
+      "firmware": "studyhub-uart-0.1",
+      "device_instance": "board-1a14c77e5c1e242e",
+      "capabilities": [
+        "anki"
+      ]
+    }
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "bringup-readonly",
+    "op": "system.hello",
+    "request_id": "hello-probe",
+    "status": "ok",
+    "payload": {
+      "protocol": 1,
+      "firmware": "studyhub-uart-0.1",
+      "device_instance": "board-1a14c77e5c1e242e",
+      "capabilities": [
+        "anki"
+      ]
+    }
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "bringup-readonly",
+    "op": "system.hello",
+    "request_id": "hello-probe",
+    "status": "ok",
+    "payload": {
+      "protocol": 1,
+      "firmware": "studyhub-uart-0.1",
+      "device_instance": "board-1a14c77e5c1e242e",
+      "capabilities": [
+        "anki"
+      ]
+    }
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "bringup-readonly",
+    "op": "system.hello",
+    "request_id": "hello-probe",
+    "status": "ok",
+    "payload": {
+      "protocol": 1,
+      "firmware": "studyhub-uart-0.1",
+      "device_instance": "board-1a14c77e5c1e242e",
+      "capabilities": [
+        "anki"
+      ]
+    }
+  }
+]

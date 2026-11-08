@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "StudyHub protocol v1 envelope",
-  "description": "Envelope only; operation payloads, UTF-8 byte length, duplicate keys and depth are additionally checked in code.",
+  "description": "Envelope only; operation payloads, UTF-8 byte length, duplicate keys and depth are additionally checked in code. UART hello/snapshot payload bindings are documented in docs/protocol.md section 6; the C device subset rejects embedded U+0000.",
   "type": "object",
   "required": ["v", "type", "session", "op", "payload"],
   "additionalProperties": false,

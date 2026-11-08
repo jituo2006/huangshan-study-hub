@@ -5,7 +5,23 @@
     "session": "s-001",
     "request_id": "r-001",
     "op": "system.hello",
-    "payload": {"device_id": "studyhub-test", "protocol": 1}
+    "payload": {"protocol": 1, "capabilities": ["anki"], "firmware": "host-0.1"}
+  },
+  {
+    "v": 1,
+    "type": "response",
+    "session": "s-001",
+    "request_id": "r-001",
+    "op": "system.hello",
+    "status": "ok",
+    "payload": {"protocol": 1, "device_instance": "board-example", "firmware": "studyhub-uart-0.1", "capabilities": ["anki"]}
+  },
+  {
+    "v": 1,
+    "type": "event",
+    "session": "s-001",
+    "op": "snapshot.updated",
+    "payload": {"module": "anki", "revision": 1, "view": {"state": "idle", "deck": "StudyHub-Test", "review_session": "", "card_id": "", "card_revision": 0, "confirmed_count": 0, "message": ""}}
   },
   {
     "v": 1,

@@ -1,0 +1,14 @@
+串口已打开，请用板上 Start 开始；电脑 Anki 须保持运行。
+device connected protocol=1 transport=uart
+device op=anki.start request_id=board-01bd74dd55db8a2d-1 status=ok
+device op=anki.reveal request_id=board-01bd74dd55db8a2d-2 status=ok
+device op=anki.end request_id=board-01bd74dd55db8a2d-3 status=ok
+device op=anki.start request_id=board-01bd74dd55db8a2d-4 status=ok
+device op=anki.reveal request_id=board-01bd74dd55db8a2d-5 status=ok
+device op=anki.grade request_id=board-01bd74dd55db8a2d-6 status=ok
+device op=anki.reveal request_id=board-01bd74dd55db8a2d-7 status=ok
+device op=anki.grade request_id=board-01bd74dd55db8a2d-8 status=ok
+device op=anki.reveal request_id=board-01bd74dd55db8a2d-9 status=ok
+device op=anki.grade request_id=board-01bd74dd55db8a2d-10 status=ok
+device op=anki.reveal request_id=board-01bd74dd55db8a2d-11 status=ok
+device op=anki.grade request_id=board-01bd74dd55db8a2d-12 status=ok

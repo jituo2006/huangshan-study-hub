@@ -1,0 +1,9 @@
+import os
+from building import *
+
+# Add source code
+src = Glob('*.c') + Glob('app/*.c') + Glob('ui/*.c') + Glob('link/*.c')
+cwd = GetCurrentDir()
+group = DefineGroup('Applications', src, depend = [''], CPPPATH=[cwd+'/app', cwd+'/link'])
+
+Return('group')

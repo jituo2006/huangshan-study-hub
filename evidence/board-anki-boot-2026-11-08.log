@@ -1,0 +1,67 @@
+SFBL
+Serial:c2,Chip:4,Package:3,Rev:3  Reason:00000000
+
+ \ | /
+- SiFli Corporation
+ / | \     build on Nov  8 2026, 2.5.1 build 421126d9
+ 2020 - 2022 Copyright by SiFli team
+aw32001_init ok,  time consum: 0.00 ms.
+mount /dev sucess
+[I/drv.rtc] PSCLR=0x80000100 DivAI=128 DivAF=0 B=256
+[I/drv.rtc] RTC use LXT RTC_CR=00000001
+
+[I/drv.rtc] Init RTC, wake = 0
+
+[I/drv.audprc] init 00 ADC_PATH_CFG0 0x606
+
+[I/drv.audprc] HAL_AUDPRC_Init res 0
+
+[I/drv.audcodec] HAL_AUDCODEC_Init res 0
+
+LV_MEM_RT: using rt_malloc path (psram private heap build condition not met)
+[I/DBG] drv_gpu opened.
+[32;22m[I/FAL] Flash Abstraction Layer (V0.5.99) initialize success.[0m
+[32;22m[I/FAL] The FAL MTD NOR device (dfu) created successfully[0m
+[32;22m[I/FAL] The FAL MTD NOR device (ble) created successfully[0m
+call par CFG1(3313)
+fc 9, xtal 2000, pll 2100
+call par CFG1(3313)
+fc 7, xtal 2000, pll 1682
+[I/drv.rgb] rgbled register success, supporting 1 LEDs
+[32m[I/TOUCH] Regist touch screen driver, probe=12078181 [0m
+[studyhub] studyhub-uart-0.1 / SDK 2.5.1 / LVGL v9
+[I/DBG] [NONE] -> [OPENING]
+[I/DBG] open
+[I/DBG] HW open
+[I/DBG] Try registered LCD driver...
+{"v":1,"type":"response","session":"bringup-readonly","op":"system.hello","request_id":"hello-probe","status":"ok","payload":{"protocol":1,"firmware":"studyhub-uart-0.1","device_instance":"board-1a14c77e5c1e242e","capabilities":["anki"]}}
+
+CO5300_ReadID 0x331100 
+[I/co5300] LCD module use CO5300 IC 
+
+
+CO5300_ReadID 0x331100 
+[I/co5300] LCD module use CO5300 IC 
+
+[I/DBG] Found lcd co5300 id:331100h
+[I/DBG] HW open done.
+[I/DBG] [OPENING] -> [INITIALIZED]
+[I/DBG] open done.
+[I/DBG] drv_lcd_fb_init
+[I/DBG] drv_lcd_fb_init done.
+[32m[I/TOUCH] Open[0m
+[32m[I/TOUCH] Find touch screen driver...[0m
+[32m[I/TOUCH] Probe 12078181[0m
+[32m[I/TOUCH] touch screen found driver  20020c40, ft6146[0m
+[32m[I/TOUCH] Opened.[0m
+[studyhub] UI ready 390x450 / UART1 1000000
+[I/DBG] Auto turn on display.
+[I/DBG] set brightness 50
+[I/DBG] display on
+[I/DBG] [INITIALIZED] -> [ON]
+[E/drv.ft6146] ft6146 id_H=64
+[E/drv.ft6146] ft6146 id_L=56
+{"v":1,"type":"response","session":"bringup-readonly","op":"system.hello","request_id":"hello-probe","status":"ok","payload":{"protocol":1,"firmware":"studyhub-uart-0.1","device_instance":"board-1a14c77e5c1e242e","capabilities":["anki"]}}
+{"v":1,"type":"response","session":"bringup-readonly","op":"system.hello","request_id":"hello-probe","status":"ok","payload":{"protocol":1,"firmware":"studyhub-uart-0.1","device_instance":"board-1a14c77e5c1e242e","capabilities":["anki"]}}
+{"v":1,"type":"response","session":"bringup-readonly","op":"system.hello","request_id":"hello-probe","status":"ok","payload":{"protocol":1,"firmware":"studyhub-uart-0.1","device_instance":"board-1a14c77e5c1e242e","capabilities":["anki"]}}
+{"v":1,"type":"response","session":"bringup-readonly","op":"system.hello","request_id":"hello-probe","status":"ok","payload":{"protocol":1,"firmware":"studyhub-uart-0.1","device_instance":"board-1a14c77e5c1e242e","capabilities":["anki"]}}

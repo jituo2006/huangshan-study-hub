@@ -1,5 +1,5 @@
-# 工程与板型接入
+# 构建骨架
 
-等待接入课程脚手架的 SCons/Kconfig 等文件。不要自行猜写 SDK API、启动程序、分区表或下载配置。
+SConstruct/SConscript/Kconfig/rtconfig.py 来自课程 course_starter.zip。SConstruct、Kconfig 和 rtconfig.py 保持原内容，应用编译路径不变；功能配置集中在 proj.conf，含义和依据见 docs/board-bringup.md。
 
-接入后记录 SDK 安装/激活方法和编译命令，并区分编译与真实烧录结果。当前目录没有可构建目标。
+从仓库根目录运行 `bash scripts/build_firmware.sh`。输出为本目录 build_sf32lb52-lchspi-ulp_hcpu；使用其中 SDK 生成的 uart_download.sh 下载 bootloader、main、ftab。先退出 bridge/串口监视器，禁止以猜测地址仅下载 main.bin。

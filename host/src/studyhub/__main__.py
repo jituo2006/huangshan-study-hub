@@ -1,4 +1,4 @@
-"""Configuration diagnostics and a local Anki prototype; no device bridge yet."""
+"""Configuration diagnostics, Anki review/preview and a physical UART bridge."""
 
 import argparse
 import os
@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     doctor = commands.add_parser("doctor", help="Validate local configuration only")
     doctor.add_argument("--config", type=Path, required=True)
     anki = commands.add_parser("anki", help="Local Anki check, terminal review or browser preview")
-    anki.add_argument("action", choices=("check", "review", "serve"))
+    anki.add_argument("action", choices=("check", "review", "serve", "bridge"))
     anki.add_argument("--config", type=Path, default=Path("host/config.example.toml"))
     anki.add_argument("--port", type=int, default=8876)
     args = parser.parse_args(argv)
@@ -27,6 +27,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.command == "anki":
+        if args.action == "bridge":
+            import asyncio
+            from .device_bridge import uart_bridge
+            try:
+                asyncio.run(uart_bridge(config))
+            except KeyboardInterrupt:
+                pass
+            except (OSError, RuntimeError) as exc:
+                print(f"设备链路停止：{exc}", file=sys.stderr)
+                return 2
+            return 0
         if args.action == "serve":
             from .preview import serve
             if not 1024 <= args.port <= 65535:
@@ -45,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     token_state = "已设置" if os.environ.get(config.todoist_token_env) else "未设置"
     print(f"Todoist 项目：{project_state}；令牌环境变量：{token_state}")
     print(f"天气城市：{config.city}；时区：{config.timezone}（未请求验证）")
-    print("doctor 只检查配置；Anki 可另用 anki check/review/serve；BLE、UART、待办与天气尚未接入。")
+    print("doctor 只检查配置；Anki 可另用 check/review/serve/bridge；UART 已接入，BLE、待办与天气尚未接入。")
     return 0
 
 

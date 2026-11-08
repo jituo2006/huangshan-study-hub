@@ -9,10 +9,10 @@
 | 需求、设计与一周实施计划 | 初稿已完成 |
 | 工程目录、依赖方向、通信约定 | 已建立 |
 | 电脑端配置诊断、协议编解码 | 框架基础能力，可运行本地检查 |
-| BLE / UART 真实通信 | 待预研与实现 |
+| BLE / UART 真实通信 | UART 1000000 已实测握手与 Anki；BLE 待实现 |
 | Anki 本地初版 | 已接入真实 AnkiConnect；支持问题、揭示、评价、下一张与去重 |
 | Todoist / 天气真实服务 | 待预研与实现 |
-| 黄山派固件、实物验收 | 待接入课程脚手架；当前不能构建完整固件 |
+| 黄山派固件、实物验收 | 课程脚手架已接入，完成编译/烧录；板上 4 次真实 Anki 评价已核对 |
 
 ## 文档入口
 
@@ -51,19 +51,19 @@ PYTHONPATH=host/src python3 -m studyhub anki serve --config host/config.example.
 
 也可运行 `anki check` 检查连接，或运行 `anki review` 进行终端交互，配置参数相同。完整安装与首次示例卡准备见 [Anki 使用说明](docs/anki-local.md)。
 
-本地 37 项测试通过；真实集成新增 3 条复习记录，同一操作各重发一次无额外记录。见 [集成证据](evidence/anki-local-2026-11-08.json)。这不代表板端、蓝牙或其他两个服务已通过验收。
+本地 42 项测试及 C 解码器 17 项原生检查通过；真实集成新增 3 条复习记录，同一操作各重发一次无额外记录。见 [集成证据](evidence/anki-local-2026-11-08.json)。板端 UART 初版另完成实物触摸与 4 次评价，见 [板卡接入](docs/board-bringup.md)。BLE、其他两个服务和完整整机验收尚未完成。
 
 ## 工程结构
 
 ```text
-firmware/                  黄山派 C 工程边界，等待接入课程脚手架
+firmware/                  课程脚手架 + LVGL v9 Anki 页面/状态队列/UART
 host/src/studyhub/          电脑端 Python 包
   config.py                配置读取与校验
   protocol.py              有界 JSON 帧编解码
   ports.py                 传输、服务、操作记录的接口
   anki_runtime.py          Anki 命令协调与写入去重
   anki_cli.py / preview.py 命令行和本地小屏预览
-  transports/              BLE / UART 的实现位置
+  transports/              已实现 UART；BLE 待实现
   services/                已接入 Anki；Todoist / 天气待实现
   storage/                 SQLite 写操作记录；其他缓存待实现
 shared/protocol/v1/        共同消息 Schema 和示例

@@ -1,0 +1,2 @@
+# Installed and used for the physical UART connection; no BLE dependency yet.
+pyserial==3.5

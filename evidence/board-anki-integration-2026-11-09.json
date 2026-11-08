@@ -1,0 +1,38 @@
+{
+  "recorded_at": "2026-11-09T00:00:48.627816+08:00",
+  "scope": "physical Huangshan UART + user touch actions + actual isolated Anki",
+  "anki_version": "26.09.4",
+  "deck": "StudyHub-Test",
+  "review_count_before_board": 4,
+  "review_count_now": 8,
+  "board_operations": [
+    {
+      "operation_id": "board-01bd74dd55db8a2d-6",
+      "state": "CONFIRMED",
+      "review_id": "1794153529829",
+      "found_in_anki_history": true
+    },
+    {
+      "operation_id": "board-01bd74dd55db8a2d-8",
+      "state": "CONFIRMED",
+      "review_id": "1794153605052",
+      "found_in_anki_history": true
+    },
+    {
+      "operation_id": "board-01bd74dd55db8a2d-10",
+      "state": "CONFIRMED",
+      "review_id": "1794153608177",
+      "found_in_anki_history": true
+    },
+    {
+      "operation_id": "board-01bd74dd55db8a2d-12",
+      "state": "CONFIRMED",
+      "review_id": "1794153610852",
+      "found_in_anki_history": true
+    }
+  ],
+  "user_report": "能显示词卡并切换下一张",
+  "ble": "not implemented",
+  "duplicate_grade_hardware_test": "not executed",
+  "ten_grade_acceptance": "not executed"
+}

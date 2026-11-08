@@ -28,7 +28,7 @@ flowchart LR
 ```
 
 1. **设备层：** 用户交互、状态显示、本地计时、消息收发。没有第三方登录令牌，不直接调用云 API。
-2. **电脑层：** 调用协调、数据标准化、外部服务和操作记录。Python 为实现语言；已有 Anki 本地命令行与浏览器预览，BLE/UART 链路管理待接入。
+2. **电脑层：** 调用协调、数据标准化、外部服务和操作记录。Python 为实现语言；已有 Anki 本地命令行、浏览器预览与 UART 桥接，BLE 待接入。
 3. **协议层：** 位于 `shared/protocol/v1/`，为 BLE 和 UART 共享的应用合同，与具体传输包边界无关。
 
 ## 2. 依赖方向
@@ -47,14 +47,14 @@ host storage → ports + SQLite
 
 | 路径 | 内容与下一步 | 当前状态 |
 | --- | --- | --- |
-| `firmware/project/` | 接入课程脚手架的 SCons、Kconfig 与板型设置 | 只有接入说明，未导入 SDK 工程 |
-| `firmware/src/app/` | 应用状态机、业务事件、本地计时 | 边界已规定，待实现 |
-| `firmware/src/ui/` | 首页和 Anki/待办/天气/状态页 | 边界已规定，待实现 |
-| `firmware/src/link/` | C 帧解析、会话检查、BLE/UART 接入 | 边界已规定，待实现 |
+| `firmware/project/` | 接入课程脚手架的 SCons、Kconfig 与板型设置 | 课程工程已接入，已真实构建并烧录 |
+| `firmware/src/app/` | 应用状态机、业务事件、本地计时 | Anki 业务已接入；待办/天气/计时待实现 |
+| `firmware/src/ui/` | 首页和 Anki/待办/天气/状态页 | Anki 业务已接入；待办/天气/计时待实现 |
+| `firmware/src/link/` | C 帧解析、会话检查、BLE/UART 接入 | C 解码与 UART 已接入；BLE 待实现 |
 | `host/src/studyhub/config.py` | TOML 配置与基本校验 | 已实现基础框架 |
 | `host/src/studyhub/protocol.py` | 有界帧编码/拼接及信封校验 | 已实现基础框架 |
 | `host/src/studyhub/ports.py` | 传输、三项服务和操作存储接口 | 仅接口定义，不是业务实现 |
-| `host/src/studyhub/transports/` | BLE Central、UART 两个实现 | 待首日预研 |
+| `host/src/studyhub/transports/` | BLE Central、UART 两个实现 | UART 已实测；BLE 待实现 |
 | `host/src/studyhub/services/` | Anki、Todoist、天气实际客户端 | Anki API v1 已真实联调；其余待实现 |
 | `host/src/studyhub/anki_runtime.py` | Anki 信封分发、会话与写入去重 | 已实现本地初版 |
 | `host/src/studyhub/preview.py` | 仅绑定回环地址的小屏预览 | 已完成真实翻卡与评价 |
@@ -86,7 +86,7 @@ BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最�
 
 ## 6. Anki 本地实现
 
-`AnkiClient` 访问本机 `/api/v1` JSON-RPC；`ReviewSession` 管理单轮状态和文本卡片；`AnkiRuntime` 使用共享信封并配合 `OperationJournal`，供命令行、预览和未来链路复用。浏览器不直接拿 Anki 密钥和原生状态令牌。
+`AnkiClient` 访问本机 `/api/v1` JSON-RPC；`ReviewSession` 管理单轮状态和文本卡片；`AnkiRuntime` 使用共享信封并配合 `OperationJournal`，供命令行、预览和 UART 链路复用。浏览器不直接拿 Anki 密钥和原生状态令牌。
 
 相同底层状态的多次读取可以返回不同不透明令牌，不能比较令牌字符串判断卡片变化。服务保留原令牌，在揭示/评价时由 Anki 原子校验，另外检查卡片 ID、显示面和本项目会话版本。评价等待远端最终成功才确认；下一张读取失败保留上一张的确认，不再次评价。
 
