@@ -141,4 +141,5 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 首次 Worker 发布及 HTTPS | 首次失败，复测通过 | 默认子域名占用，注册项目子域后发布成功；早期握手失败，随后带证书校验的 HTTPS 可达 |
 | Mac Python HTTPS | 首次失败，修复后通过 | 默认请求标识触发 Cloudflare 403 / 1010；使用 StudyHub 标识并加载系统 CA 后，错误令牌由应用返回 401 |
 | Mac 到真实 Worker / D1 | 通过 | v1 设备和 Anki 均用测试替身；实际 Mac 待同步队列收到真实云端回执并清理。远程查表确认重发与迟到旧写入后仍仅有一条最新记录；验收后精确删除合成词 |
+| Python 3.12 主机测试 | 通过，50 项 | 显式运行五个主机测试模块，新增请求标识回归覆盖 |
 | 实物 BLE 与真实 Anki 到云端 | 未执行 | 本轮未接板；真实 AnkiConnect 检查时不可达，合成验收未评价实际词卡 |

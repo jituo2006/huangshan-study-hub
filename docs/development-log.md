@@ -92,7 +92,7 @@
 
 ## 2026-11-09：部署云端单词库并验证写入
 
-- 用户授权自己的 Cloudflare 账号。用 Wrangler 4.158.0 在 APAC 创建独立的 `studyhub-vocabulary` D1，迁移通过。账号首次使用 Workers，自动建议的子域名已被占用，注册新的课程项目子域名后部署 Worker。
+- 用户授权自己的 Cloudflare 账号。用 Wrangler 4.158.0 在 APAC 创建独立的 `studyhub-vocabulary` D1，迁移通过。账号原先没有 `workers.dev` 子域名，自动建议的名称已被占用，注册新的课程项目子域名后部署 Worker。
 - 新子域首次探测时 HTTPS 握手失败，稍后恢复。Mac 端 Python 没有默认 CA，实测使用 macOS 的 CA 文件。Python 的默认 urllib 请求标识还被 Cloudflare 拒绝（403 / 1010），桥接发送真实的 StudyHub 产品标识后可访问。
 - 模拟设备 v1 握手、开始、揭示、评价，使用 Anki 测试替身确认后由真实 Mac 同步任务写到已部署的 Worker。远程 D1 核对了主键、记录与回执，重复写入和迟到写入均保留较新状态。错误令牌收到 401，合成测试词已按词条和操作编号清理。
-- Mac 的 BLE 启动配置独立保存，保留已有 UART 配置。Worker 令牌和实际地址配置留在忽略文件中。板卡未接入，实物无线与真实 Anki 到云端的组合验收未执行。
+- Mac 的 BLE 启动配置独立保存，保留已有 UART 配置。Worker 令牌和实际地址配置留在忽略文件中。50 项主机测试通过。板卡未接入，实物无线与真实 Anki 到云端的组合验收未执行。
