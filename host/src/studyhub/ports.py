@@ -1,6 +1,5 @@
 """Interface boundaries only; these Protocols are not service implementations."""
 
-from collections.abc import AsyncIterator
 from typing import Any, Literal, Protocol
 
 Payload = dict[str, Any]
@@ -8,10 +7,10 @@ OperationState = Literal["PREPARED", "DISPATCHED", "CONFIRMED", "FAILED", "UNKNO
 
 
 class ByteTransport(Protocol):
-    async def connect(self) -> None: ...
-    async def send(self, data: bytes) -> None: ...
-    def receive(self) -> AsyncIterator[bytes]: ...
-    async def close(self) -> None: ...
+    """Connected byte stream; its owner opens/closes the physical link."""
+
+    async def read(self) -> bytes: ...  # b"" is a short idle tick, not a frame boundary.
+    async def write(self, data: bytes) -> None: ...  # Serialize whole outgoing frames.
 
 
 class AnkiService(Protocol):

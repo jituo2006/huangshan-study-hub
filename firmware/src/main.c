@@ -6,7 +6,7 @@
 int main(void)
 {
     rt_err_t ret;
-    rt_kprintf("[studyhub] studyhub-uart-0.1 / SDK 2.5.1 / LVGL v9\n");
+    rt_kprintf("[studyhub] studyhub-0.2 / SDK 2.5.1 / LVGL v9 / BLE + UART\n");
     ret=study_app_init();
     if(ret!=RT_EOK) {rt_kprintf("[studyhub] app init failed: %d\n",ret);return ret;}
     ret=littlevgl2rtt_init("lcd");

@@ -7,11 +7,12 @@ from studyhub.protocol import FrameDecoder
 
 class Wire:
     def __init__(self): self.frames = []
-    def write(self, data): self.frames.extend(FrameDecoder().feed(data))
+    async def write(self, data): self.frames.extend(FrameDecoder().feed(data))
 
 
 class Review:
-    def view(self): return {"state": "idle"}
+    state = "idle"
+    def view(self): return {"state": self.state}
 
 
 class Runtime:
@@ -91,6 +92,7 @@ class DeviceBridgeTests(unittest.IsolatedAsyncioTestCase):
     async def test_snapshot_revision_increases_and_stale_ping_is_ignored(self):
         await self.connect()
         await self.bridge.tick(2.1)
+        self.runtime.review.state = "question"
         await self.bridge.tick(4.2)
         snapshots = [x for x in self.wire.frames if x["type"] == "event"]
         self.assertEqual([x["payload"]["revision"] for x in snapshots], [1, 2])

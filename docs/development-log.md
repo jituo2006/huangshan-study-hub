@@ -68,3 +68,12 @@
 - 删除 data/SiFli-SDK、data/sifli-tools、data/uv-cache 和移走的旧构建缓存，共释放约 3.417 GiB（du 计量，3,668,709,376 字节）。共享 SDK、~/.sifli、VS Code 配置未删除；.venv、Qt 适配、Anki 资料库、操作日志保留。
 - RT-Thread 位于共享 SDK 的 rtos/rtthread，LVGL 9.4.0 位于 external/lvgl_v9，显示适配位于 middleware/lvgl；它们是固件必需的 SDK 组件，没有作为独立电脑应用另外安装。
 - 本次没有变更固件业务逻辑、没有重新烧录，也未重复运行完整主机测试。新构建与旧实测固件分开记录，见 evidence/sdk-environment-cleanup-2026-11-09.json。按用户约定直接提交并推送当前功能分支。
+
+## 2026-11-09：布局注释、BLE 接入与 Mac 复习进度
+
+- 用户要自行调整屏幕和按钮。先在 `study_ui.c` 加中文注释，解释坐标、尺寸、配色、四档动作、快照与禁用规则；注释增量 `105a162` 已推送。保留原布局尺寸，连接栏新增实际链路标记。
+- 板端沿用 SDK v2.5.1，参考官方 BLE Peripheral 的 GATT/广播并增加 AddLCPU。BLE/UART 分开拼帧，首个握手占用，20 字节分片入有限队列，协议处理在工作线程。UI 意图绑定当时快照版本，丢弃重连后的过时触摸；结果不明不重发评价。
+- Mac 使用 Bleak 3.1.0 和实际安装的 PyObjC 13.0，统一异步字节接口，原 AnkiRuntime/操作日志复用。Mac 只读页读取真实调度、历史和统计，确认评价后刷新，不模拟记忆分数。
+- 首次 BLE 编译暴露 SDK UUID 辅助宏缺失和广播回调签名不符，按官方示例补齐后通过。首次进度查询向 `reviews.getLatestId` 多传两个仅 `reviews.list` 支持的字段，按扩展 Schema 修正后真实 API 通过。
+- 用户确认暂不接板。本轮固件构建成功，46 项主机检查、17 项 C 原生检查通过；GATT 本地替身验证大于 1 KiB 的分片，以及真实 Anki 的 Start/Reveal/End。只读页核对 10 张卡、8 条已有记录，未新增评价。浏览器预览工具超时，不记录为截图验收。
+- 未烧录；未执行广播/订阅/实际无线评价/重连或 UART 新版回归实物。通过项只覆盖构建、模拟链路和真实 Mac 数据。证据见 `evidence/anki-ble-local-2026-11-09.json`；按约定推送当前功能分支。

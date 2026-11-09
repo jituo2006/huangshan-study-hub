@@ -16,6 +16,9 @@ PrepareEnv()
 # Add bootloader project
 AddBootLoader(SIFLI_SDK,rtconfig.CHIP)
 
+# BLE on SF32LB52 uses the SDK's embedded LCPU image, as in example/ble/peripheral.
+AddLCPU(SIFLI_SDK,rtconfig.CHIP)
+
 # Set default compile options
 SifliEnv()
 

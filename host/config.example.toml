@@ -2,6 +2,8 @@
 [transport]
 mode = "ble"
 device_name = "StudyHub"
+# Optional: pin the board's CoreBluetooth UUID (or BLE MAC on other systems).
+device_id = ""
 serial_port = ""
 baudrate = 1000000
 

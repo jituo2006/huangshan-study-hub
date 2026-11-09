@@ -86,6 +86,6 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 
 后续复验默认保存至忽略的 `data/anki-integration/latest.json`，不覆盖本次已归档证据；可通过 `--output` 指定其他位置。
 
-UART 传输层已把板端共享 v1 信封交给 `AnkiRuntime.handle()`，把 `payload.view` 映射到 LVGL 页面，见 [板卡使用说明](board-bringup.md)。BLE 尚未实现；板端不保存密钥、原生状态令牌或自行调度复习。
+UART 传输层已把板端共享 v1 信封交给 `AnkiRuntime.handle()`，把 `payload.view` 映射到 LVGL 页面，见 [板卡使用说明](board-bringup.md)。BLE 已实现并编译，实物联调待执行；板端不保存密钥、原生状态令牌或自行调度复习。
 
-黄山派 UART 初版已由用户实际操作，4 次评价与 Anki 历史一致。BLE、字体完整覆盖、长稳、Todoist 和天气仍未通过验收。
+黄山派 UART 初版已由用户实际操作，4 次评价与 Anki 历史一致。BLE 实物、字体完整覆盖、长稳、Todoist 和天气仍未通过验收。Mac 上查看原生调度数据的方式见 [蓝牙与进度说明](anki-ble.md)。

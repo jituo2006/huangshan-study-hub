@@ -6,7 +6,7 @@
 /* 布局入口：study_ui_init()。所有 x/y/w/h 都是像素，屏幕为 390×450。
  * 原点是父控件的左上角，x 向右、y 向下。改按钮的位置和大小时找 button() 调用；
  * 改标题、配色、卡片区域时找对应注释。只改视觉参数不需要修改通信协议。 */
-static lv_obj_t *status_label,*count_label,*card_text,*notice,*start,*reveal,*end_button,*ratings[4];
+static lv_obj_t *status_label,*count_label,*card_text,*notice,*start,*reveal,*end_button,*ratings[4],*footer;
 /* UI 线程持有的显示副本；真实复习状态由应用线程维护。 */
 static struct study_snapshot current;
 static void clicked(lv_event_t *e)
@@ -16,7 +16,7 @@ static void clicked(lv_event_t *e)
      * 改文案或按钮位置时保留动作编号，避免按钮文字与真实评价不一致。 */
     int value=(int)(rt_ubase_t)lv_event_get_user_data(e);
     if(current.busy||!current.connected)return;
-    if(study_app_post(value>=10?STUDY_GRADE:value,value>=10?value-10:0)==RT_EOK) {
+    if(study_app_post(value>=10?STUDY_GRADE:value,value>=10?value-10:0,current.revision)==RT_EOK) {
         /* 回调只投递意图，不等待电脑响应。入队后立即禁用按钮，
          * 避免等待新快照期间的重复触摸；收到确认后由 update 恢复。 */
         current.busy=1;
@@ -68,7 +68,7 @@ void study_ui_init(void)
     for(int i=0;i<4;i++)ratings[i]=button(screen,20+i*90,350,80,48,"",10+i+1);
     /* 底部行：左侧协议/连接方式，右侧结束按钮；与上方评价区分开。 */
     end_button=button(screen,270,406,100,32,"End",STUDY_END);
-    lv_obj_t *footer=lv_label_create(screen);lv_obj_set_pos(footer,20,414);lv_label_set_text(footer,"USB / protocol v1");
+    footer=lv_label_create(screen);lv_obj_set_pos(footer,20,414);lv_label_set_text(footer,"BLE or USB / v1");
     strcpy(current.state,"idle");study_ui_update();
 }
 void study_ui_update(void)
@@ -79,6 +79,8 @@ void study_ui_update(void)
     static char text[STUDY_TEXT_BYTES*2+32];char label[80];int idle,question,answer,ready;
     if(!study_app_snapshot(&current))return;
     lv_label_set_text(status_label,current.connected?"Computer connected":"Computer disconnected");
+    lv_label_set_text(footer,current.link==STUDY_LINK_BLE?"BLE / protocol v1":
+                             current.link==STUDY_LINK_UART?"USB / protocol v1":"BLE or USB / v1");
     snprintf(label,sizeof(label),"Done: %d",current.confirmed_count);lv_label_set_text(count_label,label);
     /* 状态决定显示哪个操作区：空闲/无卡→开始，问题→揭示，答案→评价。
      * 未连接或正在等待时禁用操作；结果不明时必须先在电脑核对。 */

@@ -106,3 +106,16 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 - C 原生解码 17 项检查在共享 SDK 下通过；脚本语法和改动差异检查通过。本次不涉及业务变化，未重跑完整 42 项主机测试或实物验收。
 - 清理约 3.417 GiB 的项目内重复 SDK、工具、缓存；旧已烧录固件保存在 data/firmware-archive/d931787。
 - 未烧录本次新构建，不能把以前的触摸/评价结果移记到此二进制；旧 board-firmware 清单保持不变，新构建哈希见 [清理记录](../evidence/sdk-environment-cleanup-2026-11-09.json)。
+
+## 7. BLE 与 Mac 进度的本地检查：2026-11-09
+
+| 检查 | 实际结果 | 证据边界 |
+| --- | --- | --- |
+| BLE + UART 固件 | SiFli SDK v2.5.1 / sf32lb52-lchspi-ulp 构建通过，SDK LCPU 子工程已构建 | 未下载、未运行于实物 |
+| 主机与 C 解码器 | 46 项主机、17 项原生 C 检查通过 | 4 个新 GATT 替身用例验证 >1 KiB UTF-8、并发不交错、断链不重放、溢出失败 |
+| 桥接与真实 Anki | 本地 GATT 替身完成握手、Start/Reveal/End；真实问题/答案/评价选项有效 | 无无线和触摸输入；未发送 Grade，历史保持 8 条 |
+| Mac 只读页 | HTTP 数据显示 10 张、2 张新卡、最近历史 ID 与真实 Anki 一致；拒绝写入/外部 Host | 真实 API，未新增评价；浏览器预览工具超时，未截图验证 |
+| 首轮失败 | BLE 编译 UUID 辅助宏、回调签名不符；最近 ID 查询参数与实际契约不符 | 修复后分别重测通过，保留失败历史 |
+| 实物 BLE 与新版 UART | 未执行 | 用户本轮暂不接板，实物广播、吞吐、重连、评价留到接板后 |
+
+证据：[本地 BLE 与真实进度检查](../evidence/anki-ble-local-2026-11-09.json)。之前的 UART 4 次实物评价仍对应原版固件。

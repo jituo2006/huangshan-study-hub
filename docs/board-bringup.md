@@ -23,7 +23,7 @@
 
 电脑在空闲时发送 `system.hello` 请求（新的电脑进程 session）；板卡回复相同 request_id，payload 含 `protocol=1`、`device_instance`、`firmware`、`capabilities`。此后板卡业务请求使用该 session；重连时发送 LF 清理半帧。`system.ping` 由板卡独立工作线程应答，不等待 UI。电脑在无待执行业务时发送 `snapshot.updated`，payload 为 `module=anki`、递增 `revision`、`view`。板卡仅接受当前 session 的递增快照，响应还须匹配待确认 request_id。电脑从不重发业务写请求。
 
-UART 是首次接板调试链路，BLE 尚未通过连接、吞吐和重连验收，不能记录为已完成。
+UART 是首次接板调试链路。后续 BLE 代码与 Mac 进度页见 [蓝牙接入](anki-ble.md)；无线连接、吞吐和重连仍未实测。
 
 ## 安装、构建与使用
 
@@ -81,4 +81,4 @@ PYTHONPATH=host/src .venv/bin/python -m studyhub anki bridge --config host/confi
 - 用户确认“能显示词卡并切换下一张”；串口记录中 Start、Reveal、Grade、End 均有成功。4 个板端 Grade 均 CONFIRMED，Anki 历史从 4 条到 8 条，对应 review ID 一致。
 - 主机 42 项测试、C 解码器 17 项原生检查通过。C 原生检查用标准分配/复制函数代替 RT-Thread 内存接口，只证明同一解析源代码在这些输入上的行为。
 - 初版固件完成上述 4 次评价；最后修正 empty 状态显示后重新构建/下载并恢复桥接，最终固件的再次手动评价与长期稳定性应单独记录。
-- BLE、双向 1KB 专项、串口丢确认/重连专项、10 次整机评价、字体完整覆盖、Todoist/天气均未执行或未实现。内置 CJK 为子集，缺字仍需后续检测/扩充，不承诺任意词库完美显示。
+- BLE 实物、双向 1KB 实物专项、串口丢确认/重连专项、10 次整机评价、字体完整覆盖均未执行；Todoist/天气未实现。内置 CJK 为子集，缺字仍需后续检测/扩充，不承诺任意词库完美显示。

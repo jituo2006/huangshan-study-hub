@@ -1,17 +1,19 @@
 #include "study_model.h"
 #include "study_protocol.h"
+#include "study_ble.h"
 #include "bf0_hal.h"
 #include <rtdevice.h>
 #include <string.h>
 #include <stdio.h>
 
 static struct study_snapshot model;
-static struct study_decoder decoder;
+static struct study_decoder uart_decoder, ble_decoder;
 static rt_mq_t intents, snapshots;
 static rt_device_t uart;
 static char session[97], device_instance[40], review_session[97], card_id[97];
 static char pending_id[97], pending_op[32];
 static unsigned int sequence, last_rx, pending_at, snapshot_revision;
+static uint32_t ble_epoch;
 
 static unsigned int now_ms(void) { return (unsigned int)rt_tick_get_millisecond(); }
 static const cJSON *item(const cJSON *r,const char *key) { return cJSON_GetObjectItemCaseSensitive(r,key); }
@@ -31,7 +33,18 @@ static void publish(void)
 static void send_json(cJSON *r)
 {
     char *s=cJSON_PrintUnformatted(r);
-    if(s) {size_t n=strlen(s);if(n<STUDY_FRAME_BYTES) {rt_device_write(uart,0,s,n);rt_device_write(uart,0,"\n",1);}cJSON_free(s);}
+    if(s) {
+        size_t n=strlen(s);
+        if(n<STUDY_FRAME_BYTES) {
+            if(model.link==STUDY_LINK_BLE) {
+                /* cJSON has a terminator byte; use it for LF in the outgoing frame. */
+                s[n]='\n';study_ble_write((unsigned char*)s,n+1);
+            } else if(model.link==STUDY_LINK_UART) {
+                rt_device_write(uart,0,s,n);rt_device_write(uart,0,"\n",1);
+            }
+        }
+        cJSON_free(s);
+    }
     cJSON_Delete(r);
 }
 static cJSON *envelope(const char *type,const char *op,const char *id)
@@ -69,9 +82,10 @@ static void apply_view(const cJSON *view)
     }
     model=next;strcpy(review_session,next_review);strcpy(card_id,next_card);
 }
-static void handle(cJSON *r)
+static void handle(cJSON *r, enum study_link link)
 {
     const cJSON *p=item(r,"payload"),*v;
+    if(model.link!=STUDY_LINK_NONE && model.link!=link)return;
     if(eq(r,"type","request") && eq(r,"op","system.hello")) {
         v=item(p,"protocol");if(!cJSON_IsNumber(v)||v->valuedouble!=1)return;
         if(strcmp(session,item(r,"session")->valuestring)) {
@@ -79,10 +93,10 @@ static void handle(cJSON *r)
             model.busy=0;model.connected=1;strcpy(model.state,"idle");
             model.question[0]=model.answer[0]=model.message[0]=0;
         }
-        last_rx=now_ms();model.connected=1;
+        last_rx=now_ms();model.connected=1;model.link=link;
         cJSON *reply=envelope("response","system.hello",item(r,"request_id")->valuestring);
         cJSON_AddStringToObject(reply,"status","ok");cJSON *body=cJSON_AddObjectToObject(reply,"payload");
-        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-uart-0.1");
+        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-0.2");
         cJSON_AddStringToObject(body,"device_instance",device_instance);
         cJSON *caps=cJSON_AddArrayToObject(body,"capabilities");cJSON_AddItemToArray(caps,cJSON_CreateString("anki"));
         send_json(reply);publish();return;
@@ -110,6 +124,9 @@ static void handle(cJSON *r)
 static void act(struct study_intent intent)
 {
     const char *op; cJSON *r,*p;
+    /* A touch belongs to the exact snapshot shown on screen. In particular,
+     * a delayed grade after reconnect must not apply to a different card. */
+    if(intent.revision!=model.revision) {publish();return;}
     if(!model.connected||model.busy||pending_id[0])return;
     if(intent.action==STUDY_START) {if(strcmp(model.state,"idle")&&strcmp(model.state,"empty"))return;op="anki.start";}
     else if(intent.action==STUDY_REVEAL) {if(strcmp(model.state,"question"))return;op="anki.reveal";}
@@ -127,16 +144,42 @@ static void act(struct study_intent intent)
     }
     model.busy=1;model.message[0]=0;pending_at=now_ms();publish();send_json(r);
 }
+static void disconnect(void)
+{
+    model.connected=0;model.link=STUDY_LINK_NONE;model.busy=0;session[0]=0;
+    if(pending_id[0])strcpy(model.state,"unknown");
+    strcpy(model.message,pending_id[0]?"Link lost. Check PC before continuing.":"Waiting for computer...");
+    pending_id[0]=0;
+    memset(&uart_decoder,0,sizeof(uart_decoder));memset(&ble_decoder,0,sizeof(ble_decoder));
+    publish();
+}
+static void consume(struct study_decoder *decoder, enum study_link link, const unsigned char *data, size_t len)
+{
+    if(model.link!=STUDY_LINK_NONE && model.link!=link)return;
+    for(size_t i=0;i<len;i++) {
+        cJSON *r=study_decoder_feed(decoder,data[i],now_ms());
+        if(r) {handle(r,link);cJSON_Delete(r);}
+    }
+}
 static void worker(void *unused)
 {
-    unsigned char bytes[256];rt_size_t n,i;struct study_intent intent;(void)unused;
+    unsigned char bytes[256];rt_size_t n;struct study_intent intent;(void)unused;
     for(;;) {
-        n=rt_device_read(uart,0,bytes,sizeof(bytes));
-        for(i=0;i<n;i++) {cJSON *r=study_decoder_feed(&decoder,bytes[i],now_ms());if(r){handle(r);cJSON_Delete(r);}}
-        study_decoder_expire(&decoder,now_ms());
-        if(model.connected && (unsigned int)(now_ms()-last_rx)>6000) {
-            model.connected=0;strcpy(model.message,pending_id[0]?"Link lost. Check PC before continuing.":"Waiting for computer...");publish();
+        study_ble_pump();
+        uint32_t epoch=study_ble_epoch();
+        if(ble_epoch!=epoch) {
+            ble_epoch=epoch;memset(&ble_decoder,0,sizeof(ble_decoder));
+            if(model.link==STUDY_LINK_BLE)disconnect();
         }
+        /* Give BLE the first opportunity when both links are idle. */
+        for(int i=0;i<64 && (n=study_ble_read(bytes))>0;i++) {
+            if(ble_epoch!=study_ble_epoch())break;
+            consume(&ble_decoder,STUDY_LINK_BLE,bytes,n);
+        }
+        n=rt_device_read(uart,0,bytes,sizeof(bytes));
+        consume(&uart_decoder,STUDY_LINK_UART,bytes,n);
+        study_decoder_expire(&uart_decoder,now_ms());study_decoder_expire(&ble_decoder,now_ms());
+        if(model.connected && (unsigned int)(now_ms()-last_rx)>6000)disconnect();
         if(model.busy && (unsigned int)(now_ms()-pending_at)>15000) {
             model.busy=0;strcpy(model.state,"unknown");strcpy(model.message,"Result unknown. Check Anki on PC. No retry.");publish();
         }
@@ -168,11 +211,12 @@ int study_app_init(void)
     err=rt_device_control(uart,RT_DEVICE_CTRL_CONFIG,&config);if(err!=RT_EOK)return err;
     err=rt_device_open(uart,RT_DEVICE_OFLAG_RDWR|RT_DEVICE_FLAG_INT_RX);if(err!=RT_EOK)return err;
     uart->open_flag &= ~RT_DEVICE_FLAG_STREAM;
+    if(study_ble_init()!=RT_EOK)rt_kprintf("[studyhub] BLE init failed; UART is available\n");
     strcpy(model.state,"idle");strcpy(model.message,"Connect the computer bridge.");publish();
     t=rt_thread_create("study_link",worker,RT_NULL,12288,20,10);if(!t)return -RT_ENOMEM;
     return rt_thread_startup(t);
 }
-int study_app_post(int action,int rating)
-{struct study_intent i={action,rating};return rt_mq_send(intents,&i,sizeof(i));}
+int study_app_post(int action,int rating,unsigned int revision)
+{struct study_intent i={action,rating,revision};return rt_mq_send(intents,&i,sizeof(i));}
 int study_app_snapshot(struct study_snapshot *out)
 {return rt_mq_recv(snapshots,out,sizeof(*out),0)==RT_EOK;}

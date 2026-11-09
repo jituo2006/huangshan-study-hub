@@ -22,7 +22,7 @@ BLE：电脑为 Central，黄山派为 Peripheral。以下为本项目分配的�
 | RX | `7882c001-6f5f-4dcb-a47c-f198f5a854ac` | 电脑 Write → 板卡 |
 | TX | `7882c002-6f5f-4dcb-a47c-f198f5a854ac` | 板卡 Notify → 电脑 |
 
-从不超过 20 字节的保守分片起步，实测后再调节；GATT 回调不是完整 JSON 帧的边界。写入是否使用带响应模式、通知排队方式及实际 MTU 以 SDK 和首日实测为准，不能假定栈会接收无限连续分片。
+当前 BLE 每片最多 20 字节，电脑用 Write with Response，板端用 Notify；GATT 回调不是完整 JSON 帧的边界。板端和 Mac 均使用有界接收队列，溢出后断链或重连以恢复边界。板端只重试 SDK 明确未排队的单个片段，不重发完整业务帧。物理吞吐/MTU 仍待实测。
 
 UART 当前实测为 **1000000 8N1**，使用 BSP 的 `uart1`（PA18/PA19），承载相同字节流。SDK 启动与驱动日志仍可能混入串口，解码器将这些行作为非法帧丢弃，不交给业务；当前尚未把所有 SDK 日志重定向为 `system.log`。应用自身不记录卡片全文。烧录与串口监视前释放端口。
 
@@ -56,7 +56,7 @@ Anki 问题和答案分别最多 1024 UTF-8 字节。任务列表标题最多 25
 
 ## 5. Anki 本地初版载荷
 
-Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `operation.get`，与板端使用相同信封。`system.ping` 不等待 Anki 业务锁。UART 已接入握手与字节收发；BLE 未实现。
+Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `operation.get`，与板端使用相同信封。`system.ping` 不等待 Anki 业务锁。UART 已实测，BLE 使用同一握手与信封，代码已构建、未接板验证。
 
 - `anki.start` 的载荷为空对象，牌组由电脑配置。
 - `anki.reveal` 必须包含 `review_session`、字符串 `card_id` 和正整数 `card_revision`。
@@ -69,11 +69,13 @@ Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `ope
 
 Anki 服务使用新上游 API v1 的 JSON-RPC 端点 `/api/v1`，与本项目共享协议 v1 是两套不同协议。`reviewer.answer` 返回的远端操作编号先记录，轮询得到 succeeded 后才将本地操作标记 CONFIRMED。超时/失联后不自动重新评价。Schema 仍只验证共享信封；操作载荷由协调器和服务校验，后续 C 接入应遵守这些同一约定。
 
-## 6. UART 首版握手与快照
+## 6. 设备握手与快照
 
 电脑发送 `system.hello` 请求，payload 含 `protocol=1`、`capabilities=["anki"]`、`firmware`；板卡回复相同 session/request_id，payload 含 `protocol=1`、`device_instance`、`firmware`、`capabilities=["anki"]`。电脑核对请求编号、会话与能力后才建立连接。每次电脑连接重建生成新 session；板端通过 TRNG 生成启动实例编号。
 
-电脑每 2 秒发送 `system.ping`，板端工作线程独立应答，6 秒无有效响应重建会话。板端 6 秒无有效电脑消息禁用业务按钮。电脑定期发送 `snapshot.updated`，payload 为 `{"module":"anki","revision":正整数,"view":复习快照}`；板卡只接受当前 session 的递增 revision，且有待确认业务时不覆盖其状态。业务响应需匹配 session/request_id/op。每次只允许一个待确认业务；并发请求返回 BUSY，不排队自动执行。
+电脑每 2 秒发送 `system.ping`，板端工作线程独立应答，6 秒无有效响应重建会话。板端 6 秒无有效电脑消息禁用业务按钮。电脑在连接或快照变化时发送 `snapshot.updated`，payload 为 `{"module":"anki","revision":正整数,"view":复习快照}`；板卡只接受当前 session 的递增 revision，且有待确认业务时不覆盖其状态。业务响应需匹配 session/request_id/op。每次只允许一个待确认业务；并发请求返回 BUSY，不排队自动执行。
+
+BLE 与 UART 各自拼帧；先完成 `system.hello` 的链路独占本轮，空闲时优先读取 BLE。BLE 物理断开、取消订阅或缓冲溢出使旧字节失效，连接恢复后重新握手，不重放写操作。板端 UI 意图绑定当时的显示快照版本；连接变化后延迟送达的旧意图被丢弃。Mac 进度页是独立只读查询，不属于板端协议。
 
 板端 `study_protocol.c` 使用同一 4096 字节上限、UTF-8 检查、重复键拒绝、载荷 16 层深度上限、3 秒半帧超时与丢弃至 LF。cJSON 使用 C 字符串，**板端额外拒绝含转义 U+0000 的帧**，防止静默截断；因此它支持共享协议中的无 NUL 文本子集。Python/Schema 仍可表达 NUL，但设备首版不接受该类卡片；不要将此实现称为所有 JSON 文本全兼容。
 

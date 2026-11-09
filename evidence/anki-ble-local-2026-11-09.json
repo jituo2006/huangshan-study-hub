@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-11-09T13:38:38.520135+08:00",
+  "scope": "local compilation and checks; user deferred connecting physical board",
+  "firmware": {
+    "board": "sf32lb52-lchspi-ulp",
+    "sdk": "v2.5.1",
+    "version": "studyhub-0.2",
+    "build": "passed",
+    "images": {
+      "main.bin": {
+        "bytes": 1008248,
+        "sha256": "ba4037d021bc124e0e0dff5ff82820989297031abbd3c6bcd6c2f31c5396f629"
+      },
+      "bootloader/bootloader.bin": {
+        "bytes": 58492,
+        "sha256": "753ab389c0eaf0ccb8db6534dee094479fd9502b596270ac62c73349789041f4"
+      },
+      "ftab/ftab.bin": {
+        "bytes": 11288,
+        "sha256": "0e135bd26284759a3468684a78d749c9d7d5b34090ce205c3920f3c18a535413"
+      },
+      "lcpu/lcpu.bin": {
+        "bytes": 5380,
+        "sha256": "b7c1a5321e044e5ec7945df2a573ea44ab2e6e02c4c48be90de0597a79cb5c48"
+      }
+    },
+    "flashed": false
+  },
+  "host_checks": 46,
+  "native_c_checks": 17,
+  "ble_dependencies": {
+    "bleak": "3.1.0",
+    "pyobjc": "13.0"
+  },
+  "gatt_transport": {
+    "scope": "local GATT stub only",
+    "max_fragment_bytes": 20,
+    "bidirectional_utf8_above_1_KiB": true,
+    "concurrent_frames_preserved": true,
+    "disconnect_does_not_replay": true,
+    "receive_overflow_rejected": true
+  },
+  "local_chain": {
+    "gatt": "local stub, no radio or board",
+    "anki": "real AnkiConnect v1",
+    "operations": [
+      "anki.start",
+      "anki.reveal",
+      "anki.end"
+    ],
+    "states": [
+      "question",
+      "answer",
+      "idle"
+    ],
+    "review_count_before": 8,
+    "review_count_after": 8,
+    "writes_performed": 0
+  },
+  "mac_read_only": {
+    "source": "AnkiConnect API v1",
+    "scheduler": "sm2",
+    "counts": {
+      "new": 2,
+      "learning": 0,
+      "review": 0,
+      "total": 10
+    },
+    "rows": 10,
+    "latest_review_id": "1794153610852",
+    "history_match": true,
+    "write_request_http_status": 405,
+    "invalid_host_http_status": 403,
+    "visual_browser_check": "tool timed out; HTTP/API checks passed"
+  },
+  "unexecuted": [
+    "physical BLE advertising and connection",
+    "physical 1 KiB throughput and reconnect",
+    "physical BLE grades",
+    "UART physical regression of this binary"
+  ]
+}

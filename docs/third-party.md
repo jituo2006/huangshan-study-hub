@@ -19,7 +19,9 @@
 | Todoist | 计划待办服务 | 官方 API v1 文档已查，未调用 | 使用自己的测试账号；[接口文档](https://developer.todoist.com/api/v1/)；独立原型非官方产品 |
 | Open-Meteo | 计划天气数据 | 文档已查，未调用 | 核对非商业使用额度与 CC BY 4.0 署名；[条款](https://open-meteo.com/en/terms) |
 | pyserial | 实际 UART 传输 | 已安装并实物验证 3.5；requirements-uart.txt | 包元数据 BSD；[官方](https://github.com/pyserial/pyserial)；使用其 API，不复制代码 |
-| Bleak | BLE 候选传输库 | 尚未安装或接入 | 接入时核实实际版本与许可，不提前写锁文件 |
+| Bleak | Mac BLE Central | 实际安装 3.1.0；本机 CoreBluetooth 后端导入通过，未连接实物 | MIT；[官方文档](https://bleak.readthedocs.io/en/latest/api/client.html)；版本见 host/requirements-ble-macos.txt |
+| PyObjC / Cocoa / CoreBluetooth / libdispatch | Bleak 的 macOS 依赖 | 实际安装 13.0 | 包元数据 MIT；保留安装包原许可，不复制到项目 |
+| SiFli BLE Peripheral 示例 | GATT、广播与 LCPU 接入依据 | SDK v2.5.1 的 example/ble/peripheral；编译通过，实物未测 | Apache-2.0；只参考接口和少量声明，保留来源说明；自定义服务和队列为项目代码 |
 | setuptools | 可选包安装的构建工具 | pyproject 声明下限；当前通过 PYTHONPATH 运行，未安装验证打包流程 | 最终环境锁定后记录版本 |
 | GitHub Actions checkout / setup-python | CI 工具 | 工作流引用 v4 / v5 | 官方仓库动作引用；远程执行结果另行核对 |
 | 本地预览样式和示例卡 | 初版交互及验证 | 自行编写；10 张原创短文本卡 | 不复制第三方词库/图标；浏览器使用系统字体；板端使用上表 CJK 子集 |

@@ -14,7 +14,7 @@
     "request_id": "r-001",
     "op": "system.hello",
     "status": "ok",
-    "payload": {"protocol": 1, "device_instance": "board-example", "firmware": "studyhub-uart-0.1", "capabilities": ["anki"]}
+    "payload": {"protocol": 1, "device_instance": "board-example", "firmware": "studyhub-0.2", "capabilities": ["anki"]}
   },
   {
     "v": 1,

@@ -9,8 +9,8 @@
 | 需求、设计与一周实施计划 | 初稿已完成 |
 | 工程目录、依赖方向、通信约定 | 已建立 |
 | 电脑端配置诊断、协议编解码 | 框架基础能力，可运行本地检查 |
-| BLE / UART 真实通信 | UART 1000000 已实测握手与 Anki；BLE 待实现 |
-| Anki 本地初版 | 已接入真实 AnkiConnect；支持问题、揭示、评价、下一张与去重 |
+| BLE / UART 真实通信 | UART 1000000 已实测；BLE 已实现并编译，待实物联调 |
+| Anki | 真实 AnkiConnect 复习；Mac 只读进度页显示原生调度与最近记录 |
 | Todoist / 天气真实服务 | 待预研与实现 |
 | 黄山派固件、实物验收 | 课程脚手架已接入，完成编译/烧录；板上 4 次真实 Anki 评价已核对 |
 
@@ -20,6 +20,7 @@
 - [整体框架](docs/architecture.md)：目录、模块职责、依赖方向、实施顺序。
 - [协议约定](docs/protocol.md)：BLE/UART 共用消息格式、UUID、容量、会话和写入处理。
 - [Anki 本地初版](docs/anki-local.md)：试用、重启、依赖与接板入口。
+- [蓝牙与 Mac 进度](docs/anki-ble.md)：运行方法、布局注释和实测边界。
 - [开发日志](docs/development-log.md)、[测试报告](docs/test-report.md)、[使用与开发说明](docs/user-guide.md)、[第三方清单](docs/third-party.md)。
 
 ## 运行框架检查
@@ -51,7 +52,9 @@ PYTHONPATH=host/src python3 -m studyhub anki serve --config host/config.example.
 
 也可运行 `anki check` 检查连接，或运行 `anki review` 进行终端交互，配置参数相同。完整安装与首次示例卡准备见 [Anki 使用说明](docs/anki-local.md)。
 
-本地 42 项测试及 C 解码器 17 项原生检查通过；真实集成新增 3 条复习记录，同一操作各重发一次无额外记录。见 [集成证据](evidence/anki-local-2026-11-08.json)。板端 UART 初版另完成实物触摸与 4 次评价，见 [板卡接入](docs/board-bringup.md)。BLE、其他两个服务和完整整机验收尚未完成。
+本地 42 项测试及 C 解码器 17 项原生检查通过；真实集成新增 3 条复习记录，同一操作各重发一次无额外记录。见 [集成证据](evidence/anki-local-2026-11-08.json)。板端 UART 初版另完成实物触摸与 4 次评价，见 [板卡接入](docs/board-bringup.md)。最新 BLE/进度增量另通过 46 项主机检查和固件编译，BLE 实物、其他两个服务与完整整机验收尚未完成。
+
+Mac 可单独查看 [Anki 只读进度](http://127.0.0.1:8877)：`PYTHONPATH=host/src .venv/bin/python -m studyhub anki monitor`。板卡连接时改用 `anki bridge`（同时提供同一进度页）。
 
 ## 工程结构
 
@@ -63,7 +66,7 @@ host/src/studyhub/          电脑端 Python 包
   ports.py                 传输、服务、操作记录的接口
   anki_runtime.py          Anki 命令协调与写入去重
   anki_cli.py / preview.py 命令行和本地小屏预览
-  transports/              已实现 UART；BLE 待实现
+  transports/              UART 与 BLE 字节适配
   services/                已接入 Anki；Todoist / 天气待实现
   storage/                 SQLite 写操作记录；其他缓存待实现
 shared/protocol/v1/        共同消息 Schema 和示例

@@ -15,10 +15,10 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor", help="Validate local configuration only")
     doctor.add_argument("--config", type=Path, required=True)
-    anki = commands.add_parser("anki", help="Local Anki check, terminal review or browser preview")
-    anki.add_argument("action", choices=("check", "review", "serve", "bridge"))
+    anki = commands.add_parser("anki", help="Anki review, device bridge or Mac progress view")
+    anki.add_argument("action", choices=("check", "review", "serve", "bridge", "monitor"))
     anki.add_argument("--config", type=Path, default=Path("host/config.example.toml"))
-    anki.add_argument("--port", type=int, default=8876)
+    anki.add_argument("--port", type=int, help="Default: 8876 for preview, 8877 for progress")
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
@@ -27,23 +27,26 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.command == "anki":
-        if args.action == "bridge":
+        port = args.port if args.port is not None else (8876 if args.action == "serve" else 8877)
+        if not 1024 <= port <= 65535:
+            print("端口应在 1024～65535 之间", file=sys.stderr)
+            return 2
+        if args.action in {"bridge", "monitor"}:
             import asyncio
-            from .device_bridge import uart_bridge
+            from .device_bridge import run_bridge
+            from .monitor import monitor_only
             try:
-                asyncio.run(uart_bridge(config))
+                run = run_bridge if args.action == "bridge" else monitor_only
+                asyncio.run(run(config, port))
             except KeyboardInterrupt:
                 pass
             except (OSError, RuntimeError) as exc:
-                print(f"设备链路停止：{exc}", file=sys.stderr)
+                print(f"配套程序停止：{exc}", file=sys.stderr)
                 return 2
             return 0
         if args.action == "serve":
             from .preview import serve
-            if not 1024 <= args.port <= 65535:
-                print("端口应在 1024～65535 之间", file=sys.stderr)
-                return 2
-            serve(config, port=args.port)
+            serve(config, port=port)
             return 0
         import asyncio
         from .anki_cli import check, review
@@ -56,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     token_state = "已设置" if os.environ.get(config.todoist_token_env) else "未设置"
     print(f"Todoist 项目：{project_state}；令牌环境变量：{token_state}")
     print(f"天气城市：{config.city}；时区：{config.timezone}（未请求验证）")
-    print("doctor 只检查配置；Anki 可另用 check/review/serve/bridge；UART 已接入，BLE、待办与天气尚未接入。")
+    print("doctor 只检查配置；Anki 可另用 check/review/serve/bridge/monitor；BLE 实物联调待执行，待办与天气尚未接入。")
     return 0
 
 
