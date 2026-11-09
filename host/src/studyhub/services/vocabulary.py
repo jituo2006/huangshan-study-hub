@@ -9,6 +9,8 @@ import unicodedata
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .. import __version__
+
 
 _WORD = re.compile(r"(?=.{1,64}$)[a-z]+(?:['-][a-z]+)*")
 _STATUS_BY_RATING = {1: "forgotten", 2: "unsure", 3: "familiar", 4: "familiar"}
@@ -43,7 +45,11 @@ class VocabularySyncError(Exception):
 def upload(endpoint: str, token: str, record: dict):
     request = Request(
         endpoint, data=json.dumps(record, ensure_ascii=False).encode("utf-8"), method="PUT",
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+            "User-Agent": f"StudyHub-Vocabulary/{__version__}",
+        },
     )
     try:
         with build_opener(_NoRedirect()).open(request, timeout=5) as response:

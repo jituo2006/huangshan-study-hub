@@ -6,11 +6,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from studyhub import __version__
 from studyhub.anki_runtime import AnkiRuntime
 from studyhub.protocol import encode_frame
 from studyhub.services.anki import AnkiClient, AnkiError, ReviewSession, card_text
-from studyhub.services.vocabulary import vocabulary_record
+from studyhub.services.vocabulary import upload, vocabulary_record
 from studyhub.storage.operations import OperationJournal
 
 
@@ -233,6 +235,16 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.store.close()
         self.store = OperationJournal(self.path)
         self.assertEqual(self.store.get("crashed")["state"], "UNKNOWN")
+
+
+class VocabularyUploadTests(unittest.TestCase):
+    def test_upload_identifies_the_bridge_instead_of_using_urllib_default(self):
+        with patch("studyhub.services.vocabulary.build_opener") as build_opener:
+            opener = build_opener.return_value
+            opener.open.return_value = io.BytesIO(b'{"operation_id":"op-1"}')
+            upload(VOCAB_ENDPOINT, "0" * 64, {"operation_id": "op-1"})
+            request = opener.open.call_args.args[0]
+            self.assertEqual(request.get_header("User-agent"), f"StudyHub-Vocabulary/{__version__}")
 
 
 class TextTests(unittest.TestCase):

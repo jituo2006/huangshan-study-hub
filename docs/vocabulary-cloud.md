@@ -39,13 +39,15 @@ npx wrangler@4.158.0 deploy --config wrangler.local.toml --secrets-file .env.voc
 
 ## 启用桥接同步
 
-在项目根目录，把 `host/config.example.toml` 复制为本地配置（已有则直接编辑），在 `[vocabulary]` 下将 `endpoint` 设为部署 URL 加 `/v1/vocabulary`。首次联调使用项目隔离的 `StudyHub-Test` 牌组。配置留空时，原有桥接继续运行。
+在项目根目录，把 `host/config.example.toml` 复制为 `host/vocabulary.local.toml`，在 `[vocabulary]` 下将 `endpoint` 设为部署 URL 加 `/v1/vocabulary`。已完成部署的 Mac 上已生成这份 BLE 配置，原有 UART 配置可单独使用。首次联调使用项目隔离的 `StudyHub-Test` 牌组。配置留空时，原有桥接继续运行。
 
 ```bash
 set -a
 source cloud/vocabulary/.env.vocabulary
 set +a
-PYTHONPATH=host/src .venv/bin/python -m studyhub anki bridge --config host/config.local.toml
+SSL_CERT_FILE=/etc/ssl/cert.pem PYTHONPATH=host/src .venv/bin/python -m studyhub anki bridge --config host/vocabulary.local.toml
 ```
+
+上面的 macOS 命令为当前 Python 虚拟环境显式使用系统 CA 文件。已有可用默认 CA 的 Python 可以省略 `SSL_CERT_FILE`。
 
 保持 Anki/AnkiConnect 运行，使用支持 BLE 的板端固件连接 Mac。用板上的 Start、Show answer 和评价完成一张示例词卡。看到 Mac 日志 `词库同步已确认` 后，到 Cloudflare D1 控制台核对该单词、释义、状态、时间和操作编号。断网后可用一张示例卡再次评价，检查 Mac 显示待重试且 Anki 照常完成，恢复网络后检查 D1 的最新值。板上能切到下一张表示 Anki 评价成功，云端同步状态以 Mac 日志为准。

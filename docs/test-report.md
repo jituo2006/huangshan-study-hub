@@ -132,3 +132,13 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | Worker 与数据库迁移 | 本地通过 | Node.js 22.22.0 内存 SQLite 执行实际迁移与 Worker 参数化 SQL。错误凭据、无效记录和超长请求被拒绝。模拟数据库失败返回 503，随后重传成功。相同写入和迟到旧写入保留最新一行。D1 绑定和 Worker 运行时通过本地替身提供 |
 | 远程 D1、Worker 及 HTTPS | 未执行 | 等待 Cloudflare 账号授权，本地测试没有上传词卡 |
 | 实物 BLE 到云端 | 未执行 | 本轮未接入或烧录板卡 |
+
+## 10. 云端部署实测：2026-11-09
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| Wrangler 本地与远程 D1 迁移 | 通过 | Wrangler 4.158.0 应用迁移；远程表核对了五个字段和 `word` 主键 |
+| 首次 Worker 发布及 HTTPS | 首次失败，复测通过 | 默认子域名占用，注册项目子域后发布成功；早期握手失败，随后带证书校验的 HTTPS 可达 |
+| Mac Python HTTPS | 首次失败，修复后通过 | 默认请求标识触发 Cloudflare 403 / 1010；使用 StudyHub 标识并加载系统 CA 后，错误令牌由应用返回 401 |
+| Mac 到真实 Worker / D1 | 通过 | v1 设备和 Anki 均用测试替身；实际 Mac 待同步队列收到真实云端回执并清理。远程查表确认重发与迟到旧写入后仍仅有一条最新记录；验收后精确删除合成词 |
+| 实物 BLE 与真实 Anki 到云端 | 未执行 | 本轮未接板；真实 AnkiConnect 检查时不可达，合成验收未评价实际词卡 |

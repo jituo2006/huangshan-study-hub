@@ -21,8 +21,8 @@
 | pyserial | 实际 UART 传输 | 已安装并实物验证 3.5；requirements-uart.txt | 包元数据 BSD；[官方](https://github.com/pyserial/pyserial)；使用其 API，不复制代码 |
 | Bleak | Mac BLE Central | 实际安装 3.1.0；本机 CoreBluetooth 后端导入通过，未连接实物 | MIT；[官方文档](https://bleak.readthedocs.io/en/latest/api/client.html)；版本见 host/requirements-ble-macos.txt |
 | PyObjC / Cocoa / CoreBluetooth / libdispatch | Bleak 的 macOS 依赖 | 实际安装 13.0 | 包元数据 MIT；保留安装包原许可，不复制到项目 |
-| Cloudflare Workers / D1 | 单词库 HTTPS 接口与托管 SQL | 已编写 Worker 与 D1 迁移，线上部署待账号授权 | [D1 官方文档](https://developers.cloudflare.com/d1/get-started/)；服务端 JS 由项目编写，不分发第三方源码 |
-| Wrangler / Node.js | Worker 部署与本地验证工具 | 文档使用 Wrangler 4.158.0；本地 Worker SQL 检查实际运行 Node.js 22.22.0，Mac 桥接不依赖 npm | [Wrangler 官方文档](https://developers.cloudflare.com/workers/wrangler/)；未在本项目增加 npm 依赖或锁文件 |
+| Cloudflare Workers / D1 | 单词库 HTTPS 接口与托管 SQL | 独立 D1 与 Worker 已部署，使用合成词验证实际写入 | [D1 官方文档](https://developers.cloudflare.com/d1/get-started/)；服务端 JS 由项目编写，不分发第三方源码 |
+| Wrangler / Node.js | Worker 部署与本地验证工具 | 实际用 Wrangler 4.158.0 应用本地及远程迁移并部署，Node.js 22.22.0；Mac 桥接不依赖 npm | [Wrangler 官方文档](https://developers.cloudflare.com/workers/wrangler/)；未在本项目增加 npm 依赖或锁文件 |
 | SiFli BLE Peripheral 示例 | GATT、广播与 LCPU 接入依据 | SDK v2.5.1 的 example/ble/peripheral；编译通过，实物未测 | Apache-2.0；只参考接口和少量声明，保留来源说明；自定义服务和队列为项目代码 |
 | setuptools | 可选包安装的构建工具 | pyproject 声明下限；当前通过 PYTHONPATH 运行，未安装验证打包流程 | 最终环境锁定后记录版本 |
 | GitHub Actions checkout / setup-python | CI 工具 | 工作流引用 v4 / v5 | 官方仓库动作引用；远程执行结果另行核对 |
