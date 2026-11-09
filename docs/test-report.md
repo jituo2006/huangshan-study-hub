@@ -119,3 +119,7 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 实物 BLE 与新版 UART | 未执行 | 用户本轮暂不接板，实物广播、吞吐、重连、评价留到接板后 |
 
 证据：[本地 BLE 与真实进度检查](../evidence/anki-ble-local-2026-11-09.json)。之前的 UART 4 次实物评价仍对应原版固件。
+
+## 8. CI 空白检查修复：2026-11-09
+
+[原运行](https://github.com/jituo2006/huangshan-study-hub/actions/runs/42569750201)中，Python 3.12 的配置检查和 46 项主机测试通过，`git show --check HEAD` 在单层浅检出上误查了旧文件，空白检查失败。Python 3.11 任务被矩阵取消，不能计作测试失败。修复将检出深度设为 2，使空白检查获得父提交。
