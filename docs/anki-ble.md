@@ -13,7 +13,7 @@
 
 ## 修改屏幕
 
-在 VS Code 打开项目根目录，先看 [study_ui.c](../firmware/src/ui/study_ui.c) 的 `study_ui_init()`。`lv_obj_set_pos` 改位置，`lv_obj_set_size` 改尺寸，`button()` 调用改各按钮坐标与文案，函数内部改统一圆角和颜色。评价名称与间隔在 `study_ui_update()` 生成；保持 1～4 档动作的对应关系。UI 只投递绑定显示快照版本的动作，过时点击不会应用到新卡。
+在 VS Code 打开仓库里的 `firmware/` 文件夹，让 CodeKit 识别固件工程。打开 `src/ui/study_ui.c`，从 `study_ui_init()` 开始。用 `lv_obj_set_pos` 改位置，用 `lv_obj_set_size` 改尺寸。各处 `button()` 调用设置按钮坐标和文案，函数内部设置统一的圆角和颜色。`study_ui_update()` 生成评价名称和复习间隔。修改时保持 1～4 档动作的对应关系。UI 将点击绑定到当时的显示快照，避免旧点击应用到新卡。[界面源码](../firmware/src/ui/study_ui.c)
 
 ## 先在 Mac 看真实数据
 

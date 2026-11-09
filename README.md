@@ -86,4 +86,6 @@ Anki 使用指定的文本牌组和独占桌面复习会话；待办以 Todoist 
 
 ## 固件构建环境
 
+在 VS Code 中使用 CodeKit 时，通过「文件 → 打开文件夹」打开仓库里的 `firmware/`。这一层包含 `project/SConscript` 和 `src/`，符合 [CodeKit 的工程识别规则](https://docs.sifli.com/projects/codekit/get-started/startproject.html#sifli-sdk-%E5%B7%A5%E7%A8%8B%E5%AE%9A%E4%B9%89)。界面源码位于 `firmware/src/ui/study_ui.c`。
+
 本机与 VS Code CodeKit 共用 `~/SiFli-SDK/v2.5.1` 和 `~/.sifli`。从根目录执行 `bash scripts/build_firmware.sh`；无需在项目内再装 SDK。RT-Thread 与 LVGL 9.4.0 都是此 SDK 自带、随固件编译的必要组件。环境位置和清理边界见[板卡接入说明](docs/board-bringup.md)。电脑端 Anki 的 `.venv` 用途不同，继续保留。
