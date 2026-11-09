@@ -11,6 +11,7 @@
 | 电脑端配置诊断、协议编解码 | 框架基础能力，可运行本地检查 |
 | BLE / UART 真实通信 | UART 1000000 已实测；BLE 已实现并编译，待实物联调 |
 | Anki | 真实 AnkiConnect 复习；Mac 只读进度页显示原生调度与最近记录 |
+| 云端单词库 | 已实现 D1 表、Worker 写入接口和 Mac 后台同步；部署及 BLE 实物联调状态见测试报告 |
 | Todoist / 天气真实服务 | 待预研与实现 |
 | 黄山派固件、实物验收 | 课程脚手架已接入，完成编译/烧录；板上 4 次真实 Anki 评价已核对 |
 
@@ -21,6 +22,7 @@
 - [协议约定](docs/protocol.md)：BLE/UART 共用消息格式、UUID、容量、会话和写入处理。
 - [Anki 本地初版](docs/anki-local.md)：试用、重启、依赖与接板入口。
 - [蓝牙与 Mac 进度](docs/anki-ble.md)：运行方法、布局注释和实测边界。
+- [云端单词库](docs/vocabulary-cloud.md)：字段、同步规则和 Cloudflare 部署。
 - [开发日志](docs/development-log.md)、[测试报告](docs/test-report.md)、[使用与开发说明](docs/user-guide.md)、[第三方清单](docs/third-party.md)。
 
 ## 运行框架检查

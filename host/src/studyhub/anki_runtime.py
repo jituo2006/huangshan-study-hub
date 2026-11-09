@@ -6,12 +6,14 @@ from uuid import uuid4
 
 from .protocol import encode_frame, validate_envelope
 from .services.anki import AnkiError, ReviewSession
+from .services.vocabulary import vocabulary_record
 from .storage.operations import OperationConflict, OperationJournal
 
 
 class AnkiRuntime:
-    def __init__(self, review: ReviewSession, journal: OperationJournal):
+    def __init__(self, review: ReviewSession, journal: OperationJournal, *, vocabulary_endpoint: str = ""):
         self.review, self.journal = review, journal
+        self.vocabulary_endpoint = vocabulary_endpoint
         self.session = uuid4().hex
         self.info: dict = {}
         self.lock = asyncio.Lock()
@@ -76,7 +78,14 @@ class AnkiRuntime:
             self.review.freeze("评价结果待核实，请到 Anki 核对", unknown=True)
             raise AnkiError("RESULT_UNKNOWN", "评价结果待核实，不会重新提交", uncertain=True) from None
         try:
-            self.journal.transition(operation_id, "CONFIRMED", result)
+            vocabulary = None
+            if self.vocabulary_endpoint:
+                vocabulary = vocabulary_record(self.review.question, self.review.answer, args[-1], result["review_id"])
+                if vocabulary is None:
+                    print(f"跳过词库同步 operation_id={operation_id} reason=卡面格式或复习时间不符合要求", flush=True)
+                else:
+                    vocabulary["endpoint"] = self.vocabulary_endpoint
+            self.journal.transition(operation_id, "CONFIRMED", result, vocabulary=vocabulary)
         except sqlite3.Error:
             self.review.freeze("Anki 已响应，但本地记录保存失败，请核对后结束本轮", unknown=True)
             raise AnkiError("RESULT_UNKNOWN", "本地确认记录未保存，不会自动重试", uncertain=True) from None
@@ -147,9 +156,12 @@ class AnkiRuntime:
         return response
 
 
-def build_runtime(config):
+def build_runtime(config, *, vocabulary_endpoint: str = ""):
     import os
     from .services.anki import AnkiClient
 
     client = AnkiClient(config.anki_endpoint, api_key=os.environ.get(config.anki_key_env) if config.anki_key_env else None)
-    return AnkiRuntime(ReviewSession(client, config.anki_deck), OperationJournal(config.data_dir / "operations.sqlite3"))
+    return AnkiRuntime(
+        ReviewSession(client, config.anki_deck), OperationJournal(config.data_dir / "operations.sqlite3"),
+        vocabulary_endpoint=vocabulary_endpoint,
+    )

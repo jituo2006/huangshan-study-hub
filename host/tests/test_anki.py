@@ -10,7 +10,11 @@ import unittest
 from studyhub.anki_runtime import AnkiRuntime
 from studyhub.protocol import encode_frame
 from studyhub.services.anki import AnkiClient, AnkiError, ReviewSession, card_text
+from studyhub.services.vocabulary import vocabulary_record
 from studyhub.storage.operations import OperationJournal
+
+
+VOCAB_ENDPOINT = "https://example.invalid/v1/vocabulary"
 
 
 def card(number="100", text="algorithm", answer="算法"):
@@ -69,7 +73,7 @@ class FakeRpc:
             raise AnkiError("RESULT_UNKNOWN", "fixture lost reply", uncertain=True, handle="remote-1")
         if self.fail_next_read:
             self.read_failed = True
-        return {"cardId": old, "reviewId": "review-1"}
+        return {"cardId": old, "reviewId": str(1794153529828 + self.writes)}
 
 
 class ReviewTests(unittest.IsolatedAsyncioTestCase):
@@ -149,6 +153,7 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.rpc.writes, 1)
 
     async def test_lost_confirmation_freezes_and_survives_restart(self):
+        self.runtime.vocabulary_endpoint = VOCAB_ENDPOINT
         await self.answer_side()
         payload = {**self.args(), "rating": 3}
         self.rpc.lose_confirmation = True
@@ -156,6 +161,7 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "unknown")
         self.assertEqual(self.runtime.review.state, "unknown")
         self.assertEqual(self.store.get("op-1")["state"], "UNKNOWN")
+        self.assertIsNone(self.store.next_vocabulary(VOCAB_ENDPOINT))
         await self.send("anki.grade", payload, "op-1")
         self.assertEqual(self.rpc.writes, 1)
         self.store.close()
@@ -177,6 +183,36 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.get("op-1")["state"], "CONFIRMED")
         await self.send("anki.grade", payload, "op-1")
         self.assertEqual(self.rpc.writes, 1)
+
+    async def test_vocabulary_keeps_latest_confirmed_word_and_survives_restart(self):
+        self.runtime.vocabulary_endpoint = VOCAB_ENDPOINT
+        self.rpc.current = card(text="Algorithm")
+        await self.answer_side()
+        first_payload = {**self.args(), "rating": 1}
+        await self.send("anki.grade", first_payload, "op:first")
+        first = self.store.next_vocabulary(VOCAB_ENDPOINT)
+        self.assertEqual(first, {
+            "word": "algorithm", "translation_zh": "算法", "status": "forgotten",
+            "reviewed_at_ms": 1794153529829, "operation_id": "op:first",
+        })
+        await self.send("anki.end", {"review_session": self.runtime.review.review_session})
+        self.rpc.current = card("101", text="algorithm", answer="演算法")
+        await self.answer_side()
+        await self.send("anki.grade", {**self.args(), "rating": 3}, "op:second")
+        await self.send("anki.grade", first_payload, "op:first")
+        self.store.acknowledge_vocabulary(VOCAB_ENDPOINT, first["word"], first["operation_id"])
+
+        self.store.close()
+        self.store = OperationJournal(self.path)
+        latest = self.store.next_vocabulary(VOCAB_ENDPOINT)
+        self.assertEqual(latest, {
+            "word": "algorithm", "translation_zh": "演算法", "status": "familiar",
+            "reviewed_at_ms": 1794153529830, "operation_id": "op:second",
+        })
+        self.assertIsNone(self.store.next_vocabulary("https://other.invalid/v1/vocabulary"))
+        self.store.acknowledge_vocabulary(VOCAB_ENDPOINT, latest["word"], latest["operation_id"])
+        self.assertIsNone(self.store.next_vocabulary(VOCAB_ENDPOINT))
+        self.assertEqual(self.rpc.writes, 2)
 
     async def test_veto_is_failed_not_confirmed(self):
         await self.answer_side()
@@ -200,6 +236,17 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
 
 
 class TextTests(unittest.TestCase):
+    def test_vocabulary_normalizes_headwords_and_requires_a_chinese_answer(self):
+        for rating, status in ((1, "forgotten"), (2, "unsure"), (3, "familiar"), (4, "familiar")):
+            record = vocabulary_record(" Ｄｏｎ’ｔ ", " 不要 ", rating, "1794153529829")
+            self.assertEqual((record["word"], record["translation_zh"], record["status"]), ("don't", "不要", status))
+        for word, answer, timestamp in (
+            ("what is it", "中文", "1794153529829"),
+            ("algorithm", "a procedure", "1794153529829"),
+            ("algorithm", "算法", None),
+        ):
+            self.assertIsNone(vocabulary_record(word, answer, 3, timestamp))
+
     def test_markup_and_answer_separator(self):
         self.assertEqual(card_text("<style>.a{}</style><b>word</b><br>example &amp; usage"), "word\nexample & usage")
         self.assertEqual(card_text('word<hr id="answer">词义', answer_only=True), "词义")

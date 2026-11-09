@@ -30,6 +30,8 @@ class Config:
     data_dir: Path
     anki_key_env: str = ""
     device_id: str = ""
+    vocab_endpoint: str = ""
+    vocab_token_env: str = "STUDYHUB_VOCAB_TOKEN"
 
 
 def _text(table: dict, key: str, *, allow_empty: bool = False) -> str:
@@ -102,6 +104,30 @@ def load_config(path: Path) -> Config:
     key_env = anki.get("key_env", "")
     if not isinstance(key_env, str) or (key_env and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key_env)):
         raise ConfigError("anki.key_env must be an environment variable name or empty")
+
+    vocabulary = raw.get("vocabulary", {})
+    if not isinstance(vocabulary, dict):
+        raise ConfigError("Invalid configuration section: vocabulary")
+    vocab_endpoint = vocabulary.get("endpoint", "")
+    if not isinstance(vocab_endpoint, str):
+        raise ConfigError("Invalid vocabulary endpoint")
+    if vocab_endpoint:
+        try:
+            url = urlparse(vocab_endpoint)
+            valid_endpoint = (
+                url.scheme == "https" and bool(url.hostname) and url.port != 0
+                and url.username is None and url.password is None
+                and not url.query and not url.fragment and not url.params
+                and url.path == "/v1/vocabulary"
+                and not any(char.isspace() or ord(char) < 32 for char in vocab_endpoint)
+            )
+        except ValueError:
+            valid_endpoint = False
+        if not valid_endpoint:
+            raise ConfigError("vocabulary.endpoint must be an HTTPS URL ending in /v1/vocabulary")
+    vocab_token_env = vocabulary.get("token_env", "STUDYHUB_VOCAB_TOKEN")
+    if not isinstance(vocab_token_env, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", vocab_token_env):
+        raise ConfigError("vocabulary.token_env must be an environment variable name")
     todoist = sections["todoist"]
     token_env = _text(todoist, "token_env")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", token_env):
@@ -133,4 +159,6 @@ def load_config(path: Path) -> Config:
         data_dir=data_dir.resolve(),
         device_id=device_id,
         anki_key_env=key_env,
+        vocab_endpoint=vocab_endpoint,
+        vocab_token_env=vocab_token_env,
     )

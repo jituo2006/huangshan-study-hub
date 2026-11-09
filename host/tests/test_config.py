@@ -19,6 +19,25 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.transport, "ble")
         self.assertEqual(config.data_dir, ROOT / "data")
         self.assertEqual(config.todoist_project, "")
+        self.assertEqual(config.vocab_endpoint, "")
+
+    def test_vocabulary_endpoint_requires_https_without_embedded_credentials(self):
+        source = EXAMPLE.read_text()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "settings.toml"
+            for endpoint in (
+                "http://example.invalid/v1/vocabulary",
+                "https://user:secret@example.invalid/v1/vocabulary",
+                "https://example.invalid/v1/vocabulary?token=secret",
+                "https://example.invalid/other",
+            ):
+                with self.subTest(endpoint=endpoint):
+                    path.write_text(source.replace('endpoint = ""', f'endpoint = "{endpoint}"'))
+                    with self.assertRaises(ConfigError):
+                        load_config(path)
+            endpoint = "https://example.invalid/v1/vocabulary"
+            path.write_text(source.replace('endpoint = ""', f'endpoint = "{endpoint}"'))
+            self.assertEqual(load_config(path).vocab_endpoint, endpoint)
 
     def test_data_path_is_relative_to_config_not_working_directory(self):
         with tempfile.TemporaryDirectory() as directory:

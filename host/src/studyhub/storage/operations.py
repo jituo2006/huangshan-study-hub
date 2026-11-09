@@ -1,4 +1,4 @@
-"""Persistent write admission and acknowledgements, without card content."""
+"""Persistent write admission, acknowledgements and opt-in vocabulary outbox."""
 
 import hashlib
 import json
@@ -23,6 +23,11 @@ class OperationJournal:
                 remote_handle TEXT, acknowledged INTEGER NOT NULL DEFAULT 0
             )""")
             self._connection.execute("UPDATE operations SET state='UNKNOWN' WHERE state='DISPATCHED'")
+            self._connection.execute("""CREATE TABLE IF NOT EXISTS vocabulary_pending (
+                endpoint TEXT NOT NULL, word TEXT NOT NULL, translation_zh TEXT NOT NULL,
+                status TEXT NOT NULL, reviewed_at_ms INTEGER NOT NULL, operation_id TEXT NOT NULL,
+                PRIMARY KEY (endpoint, word)
+            )""")
 
     def close(self):
         self._connection.close()
@@ -40,18 +45,48 @@ class OperationJournal:
             )
         return self.get(operation_id)
 
-    def transition(self, operation_id: str, state: str, result: dict):
+    def transition(self, operation_id: str, state: str, result: dict, *, vocabulary: dict | None = None):
         allowed = {
             "PREPARED": {"DISPATCHED", "FAILED"},
             "DISPATCHED": {"CONFIRMED", "FAILED", "UNKNOWN"},
         }
         with self._lock, self._connection:
             current = self.get(operation_id)
-            if not current or state not in allowed.get(current["state"], set()):
+            if (not current or state not in allowed.get(current["state"], set())
+                    or (vocabulary is not None and state != "CONFIRMED")):
                 raise OperationConflict("Invalid operation transition")
             self._connection.execute(
                 "UPDATE operations SET state=?,result=? WHERE id=?",
                 (state, json.dumps(result, ensure_ascii=False), operation_id),
+            )
+            if vocabulary is not None:
+                self._connection.execute(
+                    """INSERT INTO vocabulary_pending
+                    (endpoint, word, translation_zh, status, reviewed_at_ms, operation_id)
+                    VALUES (:endpoint, :word, :translation_zh, :status, :reviewed_at_ms, :operation_id)
+                    ON CONFLICT(endpoint, word) DO UPDATE SET translation_zh=excluded.translation_zh,
+                    status=excluded.status, reviewed_at_ms=excluded.reviewed_at_ms, operation_id=excluded.operation_id
+                    WHERE (excluded.reviewed_at_ms, excluded.operation_id) >
+                          (vocabulary_pending.reviewed_at_ms, vocabulary_pending.operation_id)""",
+                    {**vocabulary, "operation_id": operation_id},
+                )
+
+    def next_vocabulary(self, endpoint: str) -> dict | None:
+        with self._lock:
+            cursor = self._connection.execute(
+                """SELECT word, translation_zh, status, reviewed_at_ms, operation_id
+                FROM vocabulary_pending WHERE endpoint=?
+                ORDER BY reviewed_at_ms, operation_id LIMIT 1""", (endpoint,),
+            )
+            row = cursor.fetchone()
+            return dict(zip((column[0] for column in cursor.description), row)) if row else None
+
+    def acknowledge_vocabulary(self, endpoint: str, word: str, operation_id: str):
+        # An in-flight upload can finish after a newer rating was queued.
+        with self._lock, self._connection:
+            self._connection.execute(
+                "DELETE FROM vocabulary_pending WHERE endpoint=? AND word=? AND operation_id=?",
+                (endpoint, word, operation_id),
             )
 
     def set_handle(self, operation_id: str, remote_handle: str):

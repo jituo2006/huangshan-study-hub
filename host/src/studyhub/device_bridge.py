@@ -1,12 +1,15 @@
 """One attached device, shared v1 envelopes and the existing business coordinator."""
 
 import asyncio
+import os
+import re
 import time
 from uuid import uuid4
 
 from .anki_runtime import build_runtime
 from .ports import ByteTransport
 from .protocol import FrameDecoder, encode_frame
+from .services.vocabulary import sync_vocabulary
 
 
 class DeviceBridge:
@@ -163,10 +166,23 @@ async def ble_bridge(config, runtime, link, invalidate):
 
 async def run_bridge(config, port):
     from .monitor import monitor_server
-    runtime = build_runtime(config)
+    endpoint = config.vocab_endpoint
+    runtime = build_runtime(config, vocabulary_endpoint=endpoint)
+    sync = None
     try:
+        if endpoint:
+            token = os.environ.get(config.vocab_token_env)
+            if token and re.fullmatch(r"[0-9a-f]{64}", token):
+                sync = asyncio.create_task(sync_vocabulary(runtime.journal, endpoint, token))
+            else:
+                print(f"词库同步只排队，请配置有效的 {config.vocab_token_env} 后重启桥接。", flush=True)
         async with monitor_server(config, port, mode=config.transport) as (link, invalidate):
             run = ble_bridge if config.transport == "ble" else uart_bridge
             await run(config, runtime, link, invalidate)
     finally:
-        runtime.journal.close()
+        try:
+            if sync:
+                sync.cancel()
+                await asyncio.gather(sync, return_exceptions=True)
+        finally:
+            runtime.journal.close()

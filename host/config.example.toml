@@ -13,6 +13,12 @@ endpoint = "http://127.0.0.1:8765"
 # Optional: name of the environment variable containing AnkiConnect's API key.
 key_env = ""
 
+[vocabulary]
+# Optional. The device bridge queues confirmed English → Chinese reviews when set.
+# Example: https://studyhub-vocabulary.<your-subdomain>.workers.dev/v1/vocabulary
+endpoint = ""
+token_env = "STUDYHUB_VOCAB_TOKEN"
+
 [todoist]
 project_id = ""
 token_env = "STUDYHUB_TODOIST_TOKEN"

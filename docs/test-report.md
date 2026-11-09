@@ -123,3 +123,12 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 ## 8. CI 空白检查修复：2026-11-09
 
 [原运行](https://github.com/jituo2006/huangshan-study-hub/actions/runs/42569750201)中，Python 3.12 的配置检查和 46 项主机测试通过，`git show --check HEAD` 在单层浅检出上误查了旧文件，空白检查失败。Python 3.11 任务被矩阵取消，不能计作测试失败。修复将检出深度设为 2，使空白检查获得父提交。
+
+## 9. 云端单词库同步：2026-11-09
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| Python 3.12 主机测试 | 通过，49 项 | 状态映射、词卡规范化、HTTPS 配置、未知评价不入队、旧回执不删新记录、重启恢复与目标隔离。Anki 与 BLE 相关故障用例使用替身 |
+| Worker 与数据库迁移 | 本地通过 | Node.js 22.22.0 内存 SQLite 执行实际迁移与 Worker 参数化 SQL。错误凭据、无效记录和超长请求被拒绝。模拟数据库失败返回 503，随后重传成功。相同写入和迟到旧写入保留最新一行。D1 绑定和 Worker 运行时通过本地替身提供 |
+| 远程 D1、Worker 及 HTTPS | 未执行 | 等待 Cloudflare 账号授权，本地测试没有上传词卡 |
+| 实物 BLE 到云端 | 未执行 | 本轮未接入或烧录板卡 |

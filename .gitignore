@@ -39,3 +39,8 @@ firmware/project/rtconfig.h
 build/
 dist/
 .cache/
+
+# Cloudflare development state
+.wrangler/
+.dev.vars
+.dev.vars.*

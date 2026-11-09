@@ -24,7 +24,7 @@ flowchart LR
         Runtime <--> Storage
     end
     Link <-->|共享 v1 协议| Transport
-    Services <--> External[Anki Desktop / Todoist / Open-Meteo]
+    Services <--> External[Anki Desktop / 单词库 Worker / Todoist / Open-Meteo]
 ```
 
 1. **设备层：** 用户交互、状态显示、本地计时、消息收发。没有第三方登录令牌，不直接调用云 API。
@@ -93,6 +93,8 @@ BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最�
 真实联调组合：Anki 26.09.4、AnkiConnect 上游 `c577b44aaadbd72dbc22c823f874a126213fe5c5`。其他版本未作兼容承诺。
 
 Mac 只读页使用 `services/anki_progress.py` 从 AnkiConnect 读取牌组计数、词卡调度和最近记录，`monitor.py` 只在回环地址提供页面。桥接与进度共用事件循环，已确认评价通知进度刷新；只读查询不占用复习写入锁，也不生成新的评价。
+
+Mac 桥接可启用[云端单词库](vocabulary-cloud.md)。Anki 确认评价后，在同一个 SQLite 事务中记录操作结果并为符合格式的词卡更新待同步队列。独立后台任务发送 HTTPS 写入，不占用 Anki 复习锁或 BLE 链路。板端沿用共享 v1 协议。
 
 ## 7. 版本管理
 
