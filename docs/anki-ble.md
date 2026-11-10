@@ -38,6 +38,8 @@ PYTHONPATH=host/src .venv/bin/python -m studyhub anki bridge --config host/confi
 
 桥接同时提供只读进度。板上状态显示 Computer connected，底部显示 BLE 后，点 Start review → Show answer → 评价，检查电脑最近记录与复习次数同步变化。电脑端无需另运行可评价的 `anki serve`；同一时间只保留一个写入入口。BLE 不可用时将本地配置设为 `mode="uart"`、实际串口、1000000 波特率，运行同一 `anki bridge`。
 
+从板端 `studyhub-0.3` 起，搭配新版 Mac 桥接时，当前卡片的正反面会一并送到板端。Show answer 直接切换显示，评价由 Mac 提交给 Anki，确认后返回下一张卡。词库上传在 Mac 后台进行。旧版固件仍按原流程单独请求答案。
+
 ## 本轮实际状态
 
 按用户要求先做代码和本地检查，板子未接回：固件已编译；本机真实 Anki 进度接口核对到 10 张卡、8 条既有评价，最近记录一致，未新增评价。主机模拟 GATT 验证 20 字节分片、超过 1 KiB 的双向拼接、并发不交错、断链不重发；未验证实物广播、连接、吞吐、触摸无线评价或重连。

@@ -56,7 +56,7 @@ Anki 问题和答案分别最多 1024 UTF-8 字节。任务列表标题最多 25
 
 ## 5. Anki 本地初版载荷
 
-Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `operation.get`，与板端使用相同信封。`system.ping` 不等待 Anki 业务锁。UART 已实测，BLE 使用同一握手与信封，代码已构建、未接板验证。
+Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `operation.get`，与板端使用相同信封。`system.ping` 不等待 Anki 业务锁。UART 和 BLE 使用同一握手与信封，实物验证见测试报告。
 
 - `anki.start` 的载荷为空对象，牌组由电脑配置。
 - `anki.reveal` 必须包含 `review_session`、字符串 `card_id` 和正整数 `card_revision`。
@@ -65,13 +65,15 @@ Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `ope
 - `system.status` 可用 `payload.refresh=true` 触发只读连接检查。
 - 响应载荷为 `{"result":业务结果,"view":当前复习快照}`；错误响应也尽量附带当前快照。`operation.get` 返回状态和确认元数据，不重放原评价。
 
-快照包括 `state`、`deck`、`review_session`、`card_id`、`card_revision` 和 `confirmed_count`；问题阶段只带问题，答案阶段才带答案与 `ratings`。AnkiConnect 的状态令牌和资料库令牌只在电脑服务内部使用，不发给预览页或板端。
+快照包括 `state`、`deck`、`review_session`、`card_id`、`card_revision` 和 `confirmed_count`。默认在问题阶段只发问题，在答案阶段附带答案与 `ratings`。AnkiConnect 的状态令牌和资料库令牌只在电脑服务内部使用。
 
 Anki 服务使用新上游 API v1 的 JSON-RPC 端点 `/api/v1`，与本项目共享协议 v1 是两套不同协议。`reviewer.answer` 返回的远端操作编号先记录，轮询得到 succeeded 后才将本地操作标记 CONFIRMED。超时/失联后不自动重新评价。Schema 仍只验证共享信封；操作载荷由协调器和服务校验，后续 C 接入应遵守这些同一约定。
 
 ## 6. 设备握手与快照
 
-电脑发送 `system.hello` 请求，payload 含 `protocol=1`、`capabilities=["anki"]`、`firmware`；板卡回复相同 session/request_id，payload 含 `protocol=1`、`device_instance`、`firmware`、`capabilities=["anki"]`。电脑核对请求编号、会话与能力后才建立连接。每次电脑连接重建生成新 session；板端通过 TRNG 生成启动实例编号。
+电脑发送 `system.hello` 请求，payload 含 `protocol=1`、`capabilities`、`firmware`；板卡回复相同 session/request_id，并额外返回 `device_instance`。双方能力列表至少包含 `anki`。电脑核对请求编号、会话与能力后才建立连接。每次电脑连接重建生成新 session；板端通过 TRNG 生成启动实例编号。
+
+双方支持 `anki.local-reveal` 时，电脑可以在问题快照中携带 `cached_answer=true`、`answer` 和 `ratings`。板卡按当前会话、卡片及版本使用缓存，点击翻卡时在本地显示答案。评价照常携带操作编号，并在载荷增加 `reveal_before_grade=true`，由电脑先将 Anki 切到答案侧，再提交并确认评价。未协商该能力，或正反面合并超过单帧上限时，继续使用独立的 `anki.reveal`。Anki 确认后才读取下一张卡，D1 上传由电脑后台处理。
 
 电脑每 2 秒发送 `system.ping`，板端工作线程独立应答，6 秒无有效响应重建会话。板端 6 秒无有效电脑消息禁用业务按钮。电脑在连接或快照变化时发送 `snapshot.updated`，payload 为 `{"module":"anki","revision":正整数,"view":复习快照}`；板卡只接受当前 session 的递增 revision，且有待确认业务时不覆盖其状态。业务响应需匹配 session/request_id/op。每次只允许一个待确认业务；并发请求返回 BUSY，不排队自动执行。
 

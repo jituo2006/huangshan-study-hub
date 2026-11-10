@@ -5,7 +5,7 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from studyhub.device_bridge import DeviceBridge, ble_bridge
+from studyhub.device_bridge import LOCAL_REVEAL, DeviceBridge, ble_bridge
 from studyhub.protocol import FrameDecoder
 
 
@@ -28,7 +28,7 @@ class Runtime:
     def request(self, op, payload=None):
         return {"v": 1, "type": "request", "session": self.session,
                 "request_id": op.replace(".", "-"), "op": op, "payload": payload or {}}
-    async def handle(self, request):
+    async def handle(self, request, *, cached_answer=False):
         self.calls.append(request)
         await self.wait.wait()
         return {**request, "type": "response", "status": "ok", "payload": {}}
@@ -39,13 +39,33 @@ class DeviceBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.runtime, self.wire = Runtime(), Wire()
         self.bridge = DeviceBridge(self.runtime, self.wire)
 
-    async def connect(self):
+    async def connect(self, *capabilities):
         await self.bridge.tick(0)
         hello = self.wire.frames[-1]
         reply = {**hello, "type": "response", "status": "ok",
-                 "payload": {"protocol": 1, "capabilities": ["anki"]}}
+                 "payload": {"protocol": 1, "capabilities": ["anki", *capabilities]}}
         await self.bridge.receive(reply, 0.1)
         return reply
+
+    async def test_prefetch_requires_board_capability_and_fits_one_frame(self):
+        hello = await self.connect()
+        self.runtime.review.state = "question"
+        self.runtime.review.answer = "算法"
+        self.runtime.review.ratings = [{"rating": 3, "interval": "1d"}]
+        await self.bridge.tick(2.1)
+        self.assertEqual(self.wire.frames[-1]["payload"]["view"], {"state": "question"})
+
+        hello["payload"]["capabilities"].append(LOCAL_REVEAL)
+        await self.bridge.receive(hello, 2.2)
+        snapshot = self.wire.frames[-1]
+        await self.bridge.send(snapshot)
+        self.assertEqual(self.wire.frames[-1]["payload"]["view"], {
+            "state": "question", "answer": "算法", "ratings": self.runtime.review.ratings,
+            "cached_answer": True,
+        })
+        self.runtime.review.answer = "\x01" * 1024  # JSON escaping pushes the frame over 4096 bytes.
+        await self.bridge.send(snapshot)
+        self.assertEqual(self.wire.frames[-1], snapshot)
 
     async def test_hello_requires_matching_id_session_and_capability(self):
         good = await self.connect()

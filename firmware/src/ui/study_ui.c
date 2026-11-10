@@ -20,13 +20,14 @@ static void clicked(lv_event_t *e)
     int value=(int)(rt_ubase_t)lv_event_get_user_data(e);
     if(current.busy||!current.connected)return;
     if(study_app_post(value>=10?STUDY_GRADE:value,value>=10?value-10:0,current.revision)==RT_EOK) {
+        if(value==STUDY_REVEAL&&current.cached_answer)return;
         /* 回调只投递意图，不等待电脑响应。入队后立即禁用按钮，
          * 避免等待新快照期间的重复触摸；收到确认后由 update 恢复。 */
         current.busy=1;
         lv_obj_add_state(start,LV_STATE_DISABLED);lv_obj_add_state(reveal,LV_STATE_DISABLED);
         lv_obj_add_state(end_button,LV_STATE_DISABLED);
         for(int i=0;i<4;i++)lv_obj_add_state(ratings[i],LV_STATE_DISABLED);
-        lv_label_set_text(notice,"Waiting for Anki confirmation...");
+        lv_label_set_text(notice,value>=10?"Saving rating in Anki...":"Loading from Mac...");
     }
 }
 static lv_obj_t *button(lv_obj_t *parent,int x,int y,int w,int h,const char *text,int action)
@@ -100,7 +101,7 @@ void study_ui_update(void)
     else if(!strcmp(current.state,"idle"))snprintf(text,sizeof(text),"Anki / text cards\n\nPress Start review when connected.");
     else snprintf(text,sizeof(text),"Review paused\n\nCheck Anki on the computer.");
     lv_label_set_text(card_text,text);
-    lv_label_set_text(notice,current.busy?"Waiting for Anki confirmation...":current.message);
+    lv_label_set_text(notice,current.message);
     if(idle)lv_obj_remove_flag(start,LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(start,LV_OBJ_FLAG_HIDDEN);
     if(question)lv_obj_remove_flag(reveal,LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(reveal,LV_OBJ_FLAG_HIDDEN);
     enable(start,ready&&idle);enable(reveal,ready&&question);enable(end_button,ready&&strcmp(current.state,"unknown")!=0&&!idle);

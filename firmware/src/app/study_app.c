@@ -80,6 +80,12 @@ static void apply_view(const cJSON *view)
         next.ratings[v->valueint-1]=1;
         if(!copy_text(next.intervals[v->valueint-1],48,item(r,"interval")))return;
     }
+    next.cached_answer=!strcmp(next.state,"question") &&
+        cJSON_IsTrue(item(view,"cached_answer")) && next.answer[0] &&
+        cJSON_GetArraySize(ratings)>0;
+    if(next.cached_answer && model.cached_answer && !strcmp(model.state,"answer") &&
+       next.card_revision==model.card_revision && !strcmp(next_review,review_session) &&
+       !strcmp(next_card,card_id))strcpy(next.state,"answer");
     model=next;strcpy(review_session,next_review);strcpy(card_id,next_card);
 }
 static void handle(cJSON *r, enum study_link link)
@@ -90,15 +96,16 @@ static void handle(cJSON *r, enum study_link link)
         v=item(p,"protocol");if(!cJSON_IsNumber(v)||v->valuedouble!=1)return;
         if(strcmp(session,item(r,"session")->valuestring)) {
             strcpy(session,item(r,"session")->valuestring);pending_id[0]=0;snapshot_revision=0;
-            model.busy=0;model.connected=1;strcpy(model.state,"idle");
+            model.busy=0;model.cached_answer=0;model.connected=1;strcpy(model.state,"idle");
             model.question[0]=model.answer[0]=model.message[0]=0;
         }
         last_rx=now_ms();model.connected=1;model.link=link;
         cJSON *reply=envelope("response","system.hello",item(r,"request_id")->valuestring);
         cJSON_AddStringToObject(reply,"status","ok");cJSON *body=cJSON_AddObjectToObject(reply,"payload");
-        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-0.2");
+        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-0.3");
         cJSON_AddStringToObject(body,"device_instance",device_instance);
         cJSON *caps=cJSON_AddArrayToObject(body,"capabilities");cJSON_AddItemToArray(caps,cJSON_CreateString("anki"));
+        cJSON_AddItemToArray(caps,cJSON_CreateString("anki.local-reveal"));
         send_json(reply);publish();return;
     }
     if(!session[0] || !eq(r,"session",session))return;
@@ -129,7 +136,13 @@ static void act(struct study_intent intent)
     if(intent.revision!=model.revision) {publish();return;}
     if(!model.connected||model.busy||pending_id[0])return;
     if(intent.action==STUDY_START) {if(strcmp(model.state,"idle")&&strcmp(model.state,"empty"))return;op="anki.start";}
-    else if(intent.action==STUDY_REVEAL) {if(strcmp(model.state,"question"))return;op="anki.reveal";}
+    else if(intent.action==STUDY_REVEAL) {
+        if(strcmp(model.state,"question"))return;
+        if(model.cached_answer) {
+            strcpy(model.state,"answer");model.message[0]=0;publish();return;
+        }
+        op="anki.reveal";
+    }
     else if(intent.action==STUDY_GRADE) {if(strcmp(model.state,"answer")||intent.rating<1||intent.rating>4||!model.ratings[intent.rating-1])return;op="anki.grade";}
     else if(intent.action==STUDY_END) {if(!strcmp(model.state,"unknown"))return;op="anki.end";}
     else return;
@@ -141,12 +154,15 @@ static void act(struct study_intent intent)
     }
     if(intent.action==STUDY_GRADE) {
         cJSON_AddNumberToObject(p,"rating",intent.rating);cJSON_AddStringToObject(r,"operation_id",pending_id);
+        if(model.cached_answer)cJSON_AddBoolToObject(p,"reveal_before_grade",1);
     }
-    model.busy=1;model.message[0]=0;pending_at=now_ms();publish();send_json(r);
+    model.busy=1;
+    strcpy(model.message,intent.action==STUDY_GRADE?"Saving rating in Anki...":"Loading from Mac...");
+    pending_at=now_ms();publish();send_json(r);
 }
 static void disconnect(void)
 {
-    model.connected=0;model.link=STUDY_LINK_NONE;model.busy=0;session[0]=0;
+    model.connected=0;model.link=STUDY_LINK_NONE;model.busy=0;model.cached_answer=0;session[0]=0;
     if(pending_id[0])strcpy(model.state,"unknown");
     strcpy(model.message,pending_id[0]?"Link lost. Check PC before continuing.":"Waiting for computer...");
     pending_id[0]=0;

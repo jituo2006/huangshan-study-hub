@@ -47,8 +47,12 @@ class AnkiRuntime:
         args = [payload["review_session"], payload["card_id"], payload["card_revision"]]
         return args + [payload["rating"]] if rating else args
 
-    async def _grade(self, operation_id: str, payload: dict) -> dict:
-        args = self._card_args(payload, rating=True)
+    async def _grade(self, operation_id: str, payload: dict, *, cached_answer: bool = False) -> dict:
+        card = dict(payload)
+        reveal = card.pop("reveal_before_grade", False)
+        if "reveal_before_grade" in payload and (reveal is not True or not cached_answer):
+            raise AnkiError("INVALID_PARAMS", "当前连接不支持本地翻卡评价")
+        args = self._card_args(card, rating=True)
         record = self.journal.prepare(operation_id, "anki.grade", payload)
         if record["state"] == "CONFIRMED":
             return {**record["result"], "replayed": True}
@@ -62,6 +66,12 @@ class AnkiRuntime:
             self.journal.transition(operation_id, "FAILED", {"code": "RESULT_UNKNOWN", "message": "存在未核实评价"})
             self.review.freeze("存在未核实评价，请先核对 Anki", unknown=True)
             raise AnkiError("RESULT_UNKNOWN", "存在未核实评价，请先核对 Anki")
+        if reveal and self.review.state == "question":
+            try:
+                await self.review.reveal(*args[:-1])
+            except AnkiError as exc:
+                self.journal.transition(operation_id, "FAILED", {"code": exc.code, "message": exc.message})
+                raise
         self.journal.transition(operation_id, "DISPATCHED", {})
         try:
             result = await self.review.grade(
@@ -92,7 +102,7 @@ class AnkiRuntime:
         await self.review.advance()
         return result
 
-    async def _dispatch(self, request: dict) -> dict:
+    async def _dispatch(self, request: dict, *, cached_answer: bool = False) -> dict:
         op, payload = request["op"], request["payload"]
         if op in {"system.hello", "system.status"}:
             if payload.get("refresh"):
@@ -109,7 +119,7 @@ class AnkiRuntime:
             await self.review.reveal(*self._card_args(payload))
             return {"revealed": True}
         if op == "anki.grade":
-            return await self._grade(request["operation_id"], payload)
+            return await self._grade(request["operation_id"], payload, cached_answer=cached_answer)
         if op == "anki.end":
             if set(payload) - {"review_session", "acknowledge_unknown"}:
                 raise AnkiError("INVALID_PARAMS", "结束请求包含未知参数")
@@ -126,7 +136,7 @@ class AnkiRuntime:
             return record
         raise AnkiError("UNSUPPORTED_OPERATION", "本地初版目前只接入 Anki")
 
-    async def handle(self, request: dict) -> dict:
+    async def handle(self, request: dict, *, cached_answer: bool = False) -> dict:
         validate_envelope(request)
         encode_frame(request)
         if request["type"] != "request":
@@ -142,7 +152,7 @@ class AnkiRuntime:
                 result = {"alive": True}
             else:
                 async with self.lock:
-                    result = await self._dispatch(request)
+                    result = await self._dispatch(request, cached_answer=cached_answer)
             response.update(status="ok", payload={"result": result, "view": self.review.view()})
         except (AnkiError, OperationConflict) as exc:
             uncertain = isinstance(exc, AnkiError) and (exc.uncertain or exc.code == "RESULT_UNKNOWN")

@@ -8,8 +8,10 @@ from uuid import uuid4
 
 from .anki_runtime import build_runtime
 from .ports import ByteTransport
-from .protocol import FrameDecoder, encode_frame
+from .protocol import FrameDecoder, ProtocolError, encode_frame
 from .services.vocabulary import sync_vocabulary
+
+LOCAL_REVEAL = "anki.local-reveal"
 
 
 class DeviceBridge:
@@ -20,6 +22,7 @@ class DeviceBridge:
         self.on_grade = on_grade
         self.decoder = FrameDecoder()
         self.connected = False
+        self.local_reveal = False
         self.last_rx = 0.0
         self.last_hello = self.last_ping = self.last_snapshot = -100.0
         self.hello_id = self.ping_id = ""
@@ -28,10 +31,23 @@ class DeviceBridge:
         self.last_view = None
 
     async def send(self, message):
+        payload = message["payload"]
+        view = payload.get("view")
+        if self.local_reveal and view and view.get("state") == "question":
+            enriched = {**view, "answer": self.runtime.review.answer, "ratings": self.runtime.review.ratings,
+                        "cached_answer": True}
+            try:
+                frame = encode_frame({**message, "payload": {**payload, "view": enriched}})
+            except ProtocolError:
+                pass  # Keep the old reveal path if both faces cannot fit in one frame.
+            else:
+                await self.wire.write(frame)
+                return
         await self.wire.write(encode_frame(message))
 
     def reset(self):
         self.connected = False
+        self.local_reveal = False
         self.runtime.session = uuid4().hex
         self.decoder.reset()
         self.hello_id = self.ping_id = ""
@@ -43,12 +59,17 @@ class DeviceBridge:
         # It is never cancelled, automatically repeated or treated as a new operation.
 
     async def execute(self, request):
-        response = await self.runtime.handle(request)
+        started = time.monotonic()
+        response = await self.runtime.handle(request, cached_answer=self.local_reveal)
+        handled = time.monotonic()
         if request["op"] == "anki.grade" and response["status"] == "ok" and self.on_grade:
             self.on_grade()
         if self.connected and request["session"] == self.runtime.session:
             await self.send(response)
-        print(f"device op={request['op']} request_id={request['request_id']} status={response['status']}", flush=True)
+            # The response already delivered this view. Do not send its text again as a snapshot.
+            self.last_view = response["payload"].get("view")
+        print(f"device op={request['op']} request_id={request['request_id']} status={response['status']}"
+              f" host_ms={(handled-started)*1000:.0f} tx_ms={(time.monotonic()-handled)*1000:.0f}", flush=True)
 
     async def receive(self, message, now):
         if message["session"] != self.runtime.session:
@@ -60,8 +81,11 @@ class DeviceBridge:
                     and message["status"] == "ok" and type(version) is int and version == 1
                     and isinstance(capabilities, list) and "anki" in capabilities):
                 if not self.connected:
-                    print(f"device connected protocol=1 transport={self.mode}", flush=True)
+                    firmware = message["payload"].get("firmware", "")
+                    firmware = firmware if isinstance(firmware, str) and re.fullmatch(r"[\w.-]{1,32}", firmware) else "-"
+                    print(f"device connected protocol=1 transport={self.mode} firmware={firmware}", flush=True)
                 self.connected = True
+                self.local_reveal = LOCAL_REVEAL in capabilities
                 self.link["phase"] = "connected"
                 self.last_rx = now
             elif (self.connected and message["op"] == "system.ping"
@@ -89,7 +113,8 @@ class DeviceBridge:
             self.reset()
         if not self.connected:
             if now - self.last_hello >= 2:
-                hello = self.runtime.request("system.hello", {"protocol": 1, "capabilities": ["anki"], "firmware": "host-0.1"})
+                hello = self.runtime.request("system.hello", {"protocol": 1, "capabilities": ["anki", LOCAL_REVEAL],
+                                                              "firmware": "host-0.1"})
                 self.hello_id = hello["request_id"]
                 await self.wire.write(b"\n" + encode_frame(hello))
                 self.last_hello = now

@@ -121,6 +121,24 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.rpc.writes, 1)
         self.assertEqual(self.runtime.review.confirmed_count, 1)
 
+    async def test_cached_reveal_and_grade_are_one_device_request(self):
+        await self.send("anki.start")
+        request = self.runtime.request("anki.grade", {
+            **self.args(), "rating": 3, "reveal_before_grade": True,
+        }, operation_id="op-prefetched")
+        unsupported = await self.runtime.handle(request)
+        self.assertEqual(unsupported["error"]["code"], "INVALID_PARAMS")
+        self.assertEqual(self.rpc.current["side"], "question")
+        self.assertEqual(self.rpc.writes, 0)
+
+        result = await self.runtime.handle(request, cached_answer=True)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["payload"]["view"]["card_id"], "101")
+        self.assertEqual(self.store.get("op-prefetched")["state"], "CONFIRMED")
+        repeat = await self.runtime.handle(request, cached_answer=True)
+        self.assertTrue(repeat["payload"]["result"]["replayed"])
+        self.assertEqual(self.rpc.writes, 1)
+
     async def test_changed_parameters_cannot_reuse_operation_id(self):
         await self.answer_side()
         payload = {**self.args(), "rating": 3}

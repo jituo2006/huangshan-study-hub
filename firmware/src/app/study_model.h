@@ -8,7 +8,7 @@ enum study_action { STUDY_START = 1, STUDY_REVEAL, STUDY_GRADE, STUDY_END };
 enum study_link { STUDY_LINK_NONE, STUDY_LINK_UART, STUDY_LINK_BLE };
 struct study_intent { int action; int rating; unsigned int revision; };
 struct study_snapshot {
-    int connected, busy, confirmed_count, card_revision;
+    int connected, busy, confirmed_count, card_revision, cached_answer;
     enum study_link link;
     unsigned int revision;
     char state[24];

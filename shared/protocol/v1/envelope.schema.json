@@ -55,6 +55,21 @@
     {
       "if": {"properties": {"op": {"enum": ["anki.grade", "todo.complete", "operation.get"]}}},
       "then": {"required": ["operation_id"]}
+    },
+    {
+      "if": {"properties": {"type": {"const": "request"}, "op": {"const": "anki.grade"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "reveal_before_grade": {
+                "const": true,
+                "description": "Only for device links with the anki.local-reveal capability."
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
