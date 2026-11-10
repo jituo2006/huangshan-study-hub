@@ -153,3 +153,13 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 板卡串口握手 | 通过 | 板上原有固件应答 StudyHub v1 并报告 Anki 能力 |
 | BLE 广播 | 未发现匹配设备 | 首次 CoreBluetooth 初始化超时，第二次完成扫描。板上仍运行原有固件 |
 | 串口下载、BLE 握手与复习 | 未执行 | 本轮没有获得覆盖板上固件的授权，未写入新镜像 |
+
+## 12. BLE 接板与 UTF-8 字形修复：2026-11-10
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| 实物 BLE 协议握手 | 通过 | 用户在 CodeKit 烧录后，Mac 桥接与黄山派完成 v1 握手，收到两次板上 Start |
+| Start 复习 | 首次失败 | Mac 的 AnkiConnect 未就绪时返回错误 |
+| UTF-8 帧与字符覆盖 | 本地通过 | 50 项主机测试和 17 项 C 解码检查。原字库缺失的示例中文和标点已由补充字库提供，10 张示例卡全部覆盖 |
+| 新版固件构建 | 通过 | SDK v2.5.1、`sf32lb52-lchspi-ulp`。主镜像 1,276,864 字节，SHA-256 `bbb177292f523b819fcff1bc35d2ae41feee5cc44492a3c9eb574cdeee1ba4dc` |
+| 新字体板端显示 | 未执行 | 新镜像已归档，待用户烧录后核对屏幕 |

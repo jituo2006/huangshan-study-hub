@@ -3,10 +3,13 @@
 #include <string.h>
 #include <stdio.h>
 
+LV_FONT_DECLARE(study_font_text_16)
+
 /* 布局入口：study_ui_init()。所有 x/y/w/h 都是像素，屏幕为 390×450。
  * 原点是父控件的左上角，x 向右、y 向下。改按钮的位置和大小时找 button() 调用；
  * 改标题、配色、卡片区域时找对应注释。只改视觉参数不需要修改通信协议。 */
 static lv_obj_t *status_label,*count_label,*card_text,*notice,*start,*reveal,*end_button,*ratings[4],*footer;
+static lv_font_t display_font;
 /* UI 线程持有的显示副本；真实复习状态由应用线程维护。 */
 static struct study_snapshot current;
 static void clicked(lv_event_t *e)
@@ -43,7 +46,11 @@ void study_ui_init(void)
     lv_obj_t *screen=lv_screen_active();
     lv_obj_set_style_bg_color(screen,lv_color_hex(0x10221f),0);
     lv_obj_set_style_text_color(screen,lv_color_hex(0xe7f4ee),0);
-    lv_obj_set_style_text_font(screen,&lv_font_source_han_sans_sc_16_cjk,0);
+    /* 保留 SDK 字体的现有字形，补齐常用汉字和标点。 */
+    display_font=lv_font_source_han_sans_sc_16_cjk;
+    display_font.fallback=&study_font_text_16;
+    display_font.line_height=LV_MAX(display_font.line_height,study_font_text_16.line_height);
+    lv_obj_set_style_text_font(screen,&display_font,0);
     lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_t *title=lv_label_create(screen);lv_label_set_text(title,"StudyHub / ANKI");lv_obj_set_pos(title,20,16);
     lv_obj_set_style_text_font(title,&lv_font_montserrat_24,0);
