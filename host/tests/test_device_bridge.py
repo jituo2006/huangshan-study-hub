@@ -1,7 +1,11 @@
 import asyncio
+from enum import Enum
+import sys
+from types import ModuleType, SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock, patch
 
-from studyhub.device_bridge import DeviceBridge
+from studyhub.device_bridge import DeviceBridge, ble_bridge
 from studyhub.protocol import FrameDecoder
 
 
@@ -99,3 +103,34 @@ class DeviceBridgeTests(unittest.IsolatedAsyncioTestCase):
         ping = {**self.runtime.request("system.ping"), "type": "response", "status": "ok", "request_id": "stale"}
         await self.bridge.receive(ping, 5)
         self.assertEqual(self.bridge.last_rx, 0.1)
+
+    async def test_ble_scanning_retries_temporary_adapter_unavailability(self):
+        class Reason(Enum):
+            POWERED_OFF = 1
+            UNKNOWN = 2
+            DENIED_BY_USER = 3
+
+        class BluetoothUnavailable(Exception):
+            def __init__(self, reason):
+                self.reason = reason
+
+        exceptions = SimpleNamespace(
+            BleakBluetoothNotAvailableError=BluetoothUnavailable,
+            BleakBluetoothNotAvailableReason=Reason,
+            BleakError=type("BleakError", (Exception,), {}),
+        )
+        scan = AsyncMock(side_effect=[
+            BluetoothUnavailable(Reason.POWERED_OFF),
+            BluetoothUnavailable(Reason.UNKNOWN),
+            BluetoothUnavailable(Reason.DENIED_BY_USER),
+        ])
+        config = SimpleNamespace(device_id="", device_name="StudyHub")
+        with (
+            patch.dict(sys.modules, {"bleak": ModuleType("bleak"), "bleak.exc": exceptions}),
+            patch("studyhub.transports.ble.discover", scan),
+            patch("studyhub.device_bridge.asyncio.sleep", new_callable=AsyncMock) as sleep,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "蓝牙权限"):
+                await ble_bridge(config, self.runtime, {}, None)
+        self.assertEqual(scan.await_count, 3)
+        self.assertEqual(sleep.await_count, 2)

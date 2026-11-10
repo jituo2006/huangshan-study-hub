@@ -138,7 +138,7 @@ async def uart_bridge(config, runtime, link, invalidate):
 
 async def ble_bridge(config, runtime, link, invalidate):
     try:
-        from bleak.exc import BleakBluetoothNotAvailableError, BleakError
+        from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason, BleakError
     except ImportError:
         raise RuntimeError("请先安装 host/requirements-ble-macos.txt") from None
     from .transports.ble import connect, discover
@@ -156,8 +156,13 @@ async def ble_bridge(config, runtime, link, invalidate):
                     bridge = DeviceBridge(runtime, wire, mode="ble", link=link, on_grade=invalidate)
                     bridge.reset()
                     await bridge.run()
-        except BleakBluetoothNotAvailableError:
-            raise RuntimeError("Mac 蓝牙不可用。请打开蓝牙，并允许运行配套程序的应用访问蓝牙。") from None
+        except BleakBluetoothNotAvailableError as exc:
+            if exc.reason not in {
+                BleakBluetoothNotAvailableReason.POWERED_OFF,
+                BleakBluetoothNotAvailableReason.UNKNOWN,
+            }:
+                raise RuntimeError("Mac 蓝牙不可用。请检查蓝牙适配器和应用的蓝牙权限。") from None
+            print(f"Mac 蓝牙暂不可用（{exc.reason.name}），等待恢复后重新扫描。", flush=True)
         except (OSError, BleakError):
             print("BLE 链路中断，等待重连；不会重发评价。", flush=True)
         link["phase"] = "disconnected"
