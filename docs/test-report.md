@@ -158,8 +158,8 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 
 | 检查 | 状态 | 实际结果 |
 | --- | --- | --- |
-| 实物 BLE 协议握手 | 通过 | 用户在 CodeKit 烧录后，Mac 桥接与黄山派完成 v1 握手，收到两次板上 Start |
-| Start 复习 | 首次失败 | Mac 的 AnkiConnect 未就绪时返回错误 |
+| 实物 BLE 协议握手 | 通过 | 用户在 CodeKit 烧录后，Mac 桥接与黄山派完成 v1 握手，收到板上 Start，观察到一次链路中断后重新握手 |
+| Start 复习 | 首次失败 | Mac 的 AnkiConnect 未就绪时返回错误。恢复 AnkiConnect 后，确认 v1 API 和 `StudyHub-Test` 可用，待在板上重新触发 Start |
 | UTF-8 帧与字符覆盖 | 本地通过 | 50 项主机测试和 17 项 C 解码检查。原字库缺失的示例中文和标点已由补充字库提供，10 张示例卡全部覆盖 |
 | 新版固件构建 | 通过 | SDK v2.5.1、`sf32lb52-lchspi-ulp`。主镜像 1,276,864 字节，SHA-256 `bbb177292f523b819fcff1bc35d2ae41feee5cc44492a3c9eb574cdeee1ba4dc` |
 | 新字体板端显示 | 未执行 | 新镜像已归档，待用户烧录后核对屏幕 |
