@@ -26,6 +26,18 @@
   },
   "allOf": [
     {
+      "if": {"properties": {"type": {"const": "response"}, "op": {"const": "system.hello"}}},
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "ble_rx_bytes": {"type": "integer", "minimum": 20, "maximum": 244}
+            }
+          }
+        }
+      }
+    },
+    {
       "if": {"properties": {"type": {"const": "event"}}},
       "then": {
         "properties": {"op": {"enum": ["snapshot.updated", "system.log"]}},

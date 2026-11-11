@@ -104,7 +104,12 @@ class AnkiClient:
             ) from None
 
     async def call(self, method: str, *, write: bool = False, timeout: float | None = None, **params):
-        return await asyncio.to_thread(self._http, method, params, write, timeout or self.timeout)
+        started = time.monotonic()
+        try:
+            return await asyncio.to_thread(self._http, method, params, write, timeout or self.timeout)
+        finally:
+            if method.startswith("reviewer.") or method == "operations.get":
+                print(f"anki rpc={method} elapsed_ms={(time.monotonic()-started)*1000:.0f}", flush=True)
 
     async def operation(
         self, method: str, *, write: bool = False, deadline_seconds: float = 10,

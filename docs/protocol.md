@@ -75,6 +75,8 @@ Anki 服务使用新上游 API v1 的 JSON-RPC 端点 `/api/v1`，与本项目�
 
 双方支持 `anki.local-reveal` 时，电脑可以在问题快照中携带 `cached_answer=true`、`answer` 和 `ratings`。板卡按当前会话、卡片及版本使用缓存，点击翻卡时在本地显示答案。评价照常携带操作编号，并在载荷增加 `reveal_before_grade=true`，由电脑先将 Anki 切到答案侧，再提交并确认评价。未协商该能力，或正反面合并超过单帧上限时，继续使用独立的 `anki.reveal`。Anki 确认后才读取下一张卡，D1 上传由电脑后台处理。
 
+板卡的 hello 响应可带 `ble_rx_bytes`，声明单次 GATT RX 写入的容量。从 `studyhub-0.4` 起为 244 字节。Mac 初次握手和重连均从 20 字节开始，验证 hello 后使用板端容量、244 和实际 ATT MTU 减 3 中的最小值；缺失或无效值按 20 字节处理。继续使用带响应的 GATT 写入，整帧串行发送。板卡 TX 通知仍每片最多 20 字节，v1 的帧长和去重规则保持一致。
+
 电脑每 2 秒发送 `system.ping`，板端工作线程独立应答，6 秒无有效响应重建会话。板端 6 秒无有效电脑消息禁用业务按钮。电脑在连接或快照变化时发送 `snapshot.updated`，payload 为 `{"module":"anki","revision":正整数,"view":复习快照}`；板卡只接受当前 session 的递增 revision，且有待确认业务时不覆盖其状态。业务响应需匹配 session/request_id/op。每次只允许一个待确认业务；并发请求返回 BUSY，不排队自动执行。
 
 BLE 与 UART 各自拼帧；先完成 `system.hello` 的链路独占本轮，空闲时优先读取 BLE。BLE 物理断开、取消订阅或缓冲溢出使旧字节失效，连接恢复后重新握手，不重放写操作。板端 UI 意图绑定当时的显示快照版本；连接变化后延迟送达的旧意图被丢弃。Mac 进度页是独立只读查询，不属于板端协议。

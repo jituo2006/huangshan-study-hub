@@ -15,6 +15,13 @@ class BleTransport:
         self.incoming = asyncio.Queue(maxsize=RX_QUEUE_SLOTS)
         self.write_lock = asyncio.Lock()
         self.lost = False
+        self.write_bytes = CHUNK_BYTES
+
+    def set_write_limit(self, board_bytes):
+        if type(board_bytes) is not int or not CHUNK_BYTES <= board_bytes <= 244:
+            board_bytes = CHUNK_BYTES
+        self.write_bytes = min(board_bytes, max(CHUNK_BYTES, self.client.mtu_size - 3))
+        print(f"BLE write_bytes={self.write_bytes} mtu={self.client.mtu_size}", flush=True)
 
     def notification(self, _, data):
         # Bleak invokes this on the owning loop. Copy only; parse in the bridge.
@@ -35,12 +42,13 @@ class BleTransport:
 
     async def write(self, data):
         async with self.write_lock:
+            chunk_bytes = self.write_bytes
             try:
                 async with asyncio.timeout(3):
-                    for offset in range(0, len(data), CHUNK_BYTES):
+                    for offset in range(0, len(data), chunk_bytes):
                         if self.lost or not self.client.is_connected:
                             raise OSError("BLE 链路已断开")
-                        await self.client.write_gatt_char(BLE_RX_UUID, data[offset:offset+CHUNK_BYTES], response=True)
+                        await self.client.write_gatt_char(BLE_RX_UUID, data[offset:offset+chunk_bytes], response=True)
             except TimeoutError:
                 self.lost = True
                 raise OSError("BLE 帧发送超时；不重发业务请求") from None

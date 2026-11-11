@@ -20,7 +20,7 @@ BLE_GATT_SERVICE_DEFINE_128(study_att_db)
     BLE_GATT_SERVICE_DECLARE(SVC, SERIAL_UUID_16_PRI_SERVICE, BLE_GATT_PERM_READ_ENABLE),
     BLE_GATT_CHAR_DECLARE(RX_DECL, SERIAL_UUID_16_CHARACTERISTIC, BLE_GATT_PERM_READ_ENABLE),
     BLE_GATT_CHAR_VALUE_DECLARE(RX_VALUE, STUDY_UUID(1), BLE_GATT_PERM_WRITE_REQ_ENABLE,
-                                BLE_GATT_VALUE_PERM_UUID_128 | BLE_GATT_VALUE_PERM_RI_ENABLE, STUDY_BLE_CHUNK_BYTES),
+                                BLE_GATT_VALUE_PERM_UUID_128 | BLE_GATT_VALUE_PERM_RI_ENABLE, STUDY_BLE_RX_BYTES),
     BLE_GATT_CHAR_DECLARE(TX_DECL, SERIAL_UUID_16_CHARACTERISTIC, BLE_GATT_PERM_READ_ENABLE),
     BLE_GATT_CHAR_VALUE_DECLARE(TX_VALUE, STUDY_UUID(2), BLE_GATT_PERM_NOTIFY_ENABLE,
                                 BLE_GATT_VALUE_PERM_UUID_128 | BLE_GATT_VALUE_PERM_RI_ENABLE, STUDY_BLE_CHUNK_BYTES),
@@ -33,7 +33,7 @@ SIBLES_ADVERTISING_CONTEXT_DECLAR(study_adv);
 struct rx_chunk {
     uint32_t epoch;
     uint8_t len;
-    unsigned char data[STUDY_BLE_CHUNK_BYTES];
+    unsigned char data[STUDY_BLE_RX_BYTES];
 };
 static rt_mq_t rx;
 static sibles_hdl service;
@@ -56,7 +56,7 @@ static uint8_t set_value(uint8_t conn, sibles_set_cbk_t *value)
     if(value->idx==TX_CCCD && value->len==2) {
         uint8_t enabled=value->value[0]&1;
         if(enabled!=subscribed) {subscribed=enabled;epoch++;}
-    } else if(value->idx==RX_VALUE && subscribed && !overflow && value->len>0 && value->len<=STUDY_BLE_CHUNK_BYTES) {
+    } else if(value->idx==RX_VALUE && subscribed && !overflow && value->len>0 && value->len<=STUDY_BLE_RX_BYTES) {
         struct rx_chunk chunk={.epoch=epoch,.len=(uint8_t)value->len};
         memcpy(chunk.data,value->value,chunk.len);
         if(rt_mq_send(rx,&chunk,sizeof(chunk))!=RT_EOK) {overflow=1;epoch++;}
@@ -138,7 +138,7 @@ void study_ble_pump(void)
     }
 }
 uint32_t study_ble_epoch(void) {return epoch;}
-size_t study_ble_read(unsigned char out[STUDY_BLE_CHUNK_BYTES])
+size_t study_ble_read(unsigned char out[STUDY_BLE_RX_BYTES])
 {
     struct rx_chunk chunk;
     while(rx && rt_mq_recv(rx,&chunk,sizeof(chunk),0)==RT_EOK) {

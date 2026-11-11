@@ -9,7 +9,7 @@
 | SiFli SDK | 固件 BSP/构建/驱动 | 已安装 v2.5.1，421126d9f476ed8e2a6f0b0ca28a9f241c182e65；真实构建/下载 | [官方源码](https://github.com/OpenSiFli/SiFli-SDK/tree/v2.5.1)，Apache-2.0 及各组件自身许可；当前统一使用 ~/SiFli-SDK/v2.5.1，与 CodeKit 共用；删除项目 data 中的重复副本，不修改共享 SDK |
 | RT-Thread / LVGL | 板端线程、显示与触摸 | SDK 自带 RT-Thread 头文件 3.1.3、LVGL 9.4.0 | 各自 Apache-2.0 / MIT，保留 SDK 内原始许可；不把 RT-Thread 版本误写为 SDK 版本 |
 | cJSON | 板端 JSON 解析 | SDK 自带 cJSON-1.7.17，实际参与构建 | MIT，SDK 内 LICENSE 与源码头均保留；不复制组件源码到本项目 |
-| Source Han Sans CJK 字体 | 板端中文显示 | SDK/LVGL 自带 16px CJK 子集，另用 Adobe Source Han Sans SC Regular 2.005R 生成补充字库 | [Adobe 发布版](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R)，SIL OFL-1.1。补充字库使用 16px、2 bpp，包含 GB2312 一级汉字、常用中文标点及 Latin-1 字符。保留 [OFL 许可](../firmware/fonts/OFL-Source-Han-Sans.txt)，原始 OTF 不随项目分发 |
+| Source Han Sans CJK 字体 | 板端中文显示 | SDK/LVGL 自带 16px CJK 子集，另用 Adobe Source Han Sans SC Regular / Bold 2.005R 生成字库 | [Adobe 发布版](https://github.com/adobe-fonts/source-han-sans/releases/tag/2.005R)，SIL OFL-1.1。16px Regular 和 28px Bold 均为 2 bpp，覆盖同一组 3,982 个字符，含 GB2312 一级汉字、常用中文标点及 Latin-1。粗体 OTF 来源为发布标签下 OTF/SimplifiedChinese/SourceHanSansSC-Bold.otf。保留 [OFL 许可](../firmware/fonts/OFL-Source-Han-Sans.txt)，原始 OTF 不随项目分发 |
 | lv_font_conv | 生成板端补充字库 | 使用 1.5.3 生成已提交的 C 数据，固件构建无需 Node.js | [上游](https://github.com/lvgl/lv_font_conv)，工具本身不随项目分发 |
 | ARM GCC / sftool / SCons | 编译/烧录 | 官方安装器实际安装 GCC 工具记录 14.2.1（归档名14.2.0）、sftool 0.2.5、SCons 4.10.1 | 当前统一到 ~/.sifli，保留各自许可；项目 data 中临时副本已清理；sftool 两次读回备份失败，不把备份记为成功 |
 | Python | 电脑端框架 | 本机 3.12.5，项目要求 3.11+ | 标准库运行，不复制解释器 |

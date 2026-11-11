@@ -17,6 +17,7 @@ class GattStub:
         self.is_connected = True
         self.writes = []
         self.drop_after = drop_after
+        self.mtu_size = 247
 
     async def write_gatt_char(self, uuid, data, *, response):
         await asyncio.sleep(0)  # Make concurrent callers interleave unless locked.
@@ -26,6 +27,23 @@ class GattStub:
 
 
 class BleTransportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_larger_writes_require_negotiation_and_obey_mtu(self):
+        client = GattStub()
+        wire = BleTransport(client)
+        self.assertEqual(wire.write_bytes, 20)
+        wire.set_write_limit(244)
+        original = frame("large", "a" * 1024)
+        await wire.write(original)
+        self.assertEqual(len(client.writes), (len(original)+243)//244)
+        self.assertEqual(b"".join(data for _, data, _ in client.writes), original)
+        self.assertTrue(all(response and len(data)<=244 for _, data, response in client.writes))
+        client.mtu_size = 185
+        wire.set_write_limit(244)
+        self.assertEqual(wire.write_bytes, 182)
+        for limit in (20, None, "244", True, 245):
+            wire.set_write_limit(limit)
+            self.assertEqual(wire.write_bytes, 20)
+
     async def test_multibyte_frame_over_one_kib_in_each_direction(self):
         client = GattStub()
         wire = BleTransport(client)

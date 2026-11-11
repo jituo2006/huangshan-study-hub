@@ -47,6 +47,8 @@ class DeviceBridge:
 
     def reset(self):
         self.connected = False
+        if self.mode == "ble":
+            self.wire.set_write_limit(20)
         self.local_reveal = False
         self.runtime.session = uuid4().hex
         self.decoder.reset()
@@ -86,6 +88,8 @@ class DeviceBridge:
                     print(f"device connected protocol=1 transport={self.mode} firmware={firmware}", flush=True)
                 self.connected = True
                 self.local_reveal = LOCAL_REVEAL in capabilities
+                if self.mode == "ble":
+                    self.wire.set_write_limit(message["payload"].get("ble_rx_bytes", 20))
                 self.link["phase"] = "connected"
                 self.last_rx = now
             elif (self.connected and message["op"] == "system.ping"

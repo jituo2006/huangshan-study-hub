@@ -102,7 +102,8 @@ static void handle(cJSON *r, enum study_link link)
         last_rx=now_ms();model.connected=1;model.link=link;
         cJSON *reply=envelope("response","system.hello",item(r,"request_id")->valuestring);
         cJSON_AddStringToObject(reply,"status","ok");cJSON *body=cJSON_AddObjectToObject(reply,"payload");
-        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-0.3");
+        cJSON_AddNumberToObject(body,"protocol",1);cJSON_AddStringToObject(body,"firmware","studyhub-0.4");
+        cJSON_AddNumberToObject(body,"ble_rx_bytes",STUDY_BLE_RX_BYTES);
         cJSON_AddStringToObject(body,"device_instance",device_instance);
         cJSON *caps=cJSON_AddArrayToObject(body,"capabilities");cJSON_AddItemToArray(caps,cJSON_CreateString("anki"));
         cJSON_AddItemToArray(caps,cJSON_CreateString("anki.local-reveal"));

@@ -3,7 +3,7 @@ from enum import Enum
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from studyhub.device_bridge import LOCAL_REVEAL, DeviceBridge, ble_bridge
 from studyhub.protocol import FrameDecoder
@@ -74,6 +74,17 @@ class DeviceBridgeTests(unittest.IsolatedAsyncioTestCase):
             self.bridge.connected = False
             await self.bridge.receive({**good, **change}, 1)
             self.assertFalse(self.bridge.connected)
+
+    async def test_ble_write_limit_is_negotiated_and_reset_on_reconnect(self):
+        self.bridge.mode = "ble"
+        self.wire.set_write_limit = Mock()
+        reply = await self.connect()
+        self.wire.set_write_limit.assert_called_with(20)
+        reply["payload"]["ble_rx_bytes"] = 244
+        await self.bridge.receive(reply, 0.2)
+        self.wire.set_write_limit.assert_called_with(244)
+        self.bridge.reset()
+        self.wire.set_write_limit.assert_called_with(20)
 
     async def test_heartbeat_continues_while_business_waits(self):
         await self.connect()
