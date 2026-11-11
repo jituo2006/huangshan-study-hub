@@ -48,6 +48,8 @@ python3 scripts/check_c_protocol.py
 
 脚本默认选择 `~/SiFli-SDK/v2.5.1` 和 `~/.sifli`，检查版本后激活现有环境，再构建 `sf32lb52-lchspi-ulp`。其他机器可通过 `SIFLI_SDK_PATH` / `SIFLI_SDK_TOOLS_PATH` 指向已有安装，不自动另装一套 SDK。uv 需已安装；脚本兼容常用的 `~/.local/bin`。
 
+CodeKit 报 `uv was not found in PATH` 时，先检查 uv 是否位于 `~/.local/bin/uv`。CodeKit 1.4.4 的构建/下载环境使用非交互登录 shell；macOS zsh 只在 `~/.zshrc` 加 PATH 时，该任务可能找不到 uv。可在 `~/.zprofile` 中为已有的 `~/.local/bin` 添加 PATH，再通过 CodeKit Compile 验证环境。下载日志中的 `finished with no exit code` 可能是环境准备失败，需检查前面的错误，不能据此认定烧录成功。
+
 **RT-Thread 和 LVGL 的必要性：** 两者已经包含在 SDK 中，没有作为独立电脑应用安装。`rtos/rtthread` 提供固件线程、调度、队列、串口设备接口；`external/lvgl_v9` 提供屏幕、字体和触摸控件，另由 `middleware/lvgl` 对接板卡显示驱动。当前页面及线程架构直接依赖它们，移除会导致固件无法编译/运行。LVGL 9.4.0 是 SDK v2.5.1 自带的组件版本，不是额外升级 SDK。
 
 清理范围仅为项目内临时 `data/SiFli-SDK`、`data/sifli-tools`、`data/uv-cache` 及旧 SDK 路径对应的构建缓存；用户 SDK、CodeKit 全局配置、Anki 环境和运行数据不随之删除。

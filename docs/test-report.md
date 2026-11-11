@@ -188,3 +188,12 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 云端待传队列 | 初次 TLS 失败，恢复后通过 | 桥接使用系统 CA 重启后，收到已有待传操作的同步回执 |
 | 固件编译 | 首次失败，修复后通过 | CodeKit、SDK v2.5.1、sf32lb52-lchspi-ulp；正文 28px Bold，3,982 字符；主镜像 1,806,248 字节，SHA-256 `624515ed5e3a4c849ff53329bcf7f2d08a97fe19fde272d2796ce120afa7079a` |
 | 新版屏幕与 BLE 提速 | 未执行 | 当前未发现板卡连接。固件已生成于 CodeKit 默认下载目录，待烧录核对居中、圆角、滚动和评价耗时 |
+
+## 16. CodeKit uv 路径修复：2026-11-12
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| 下载环境 | 首次失败 | export.sh 找不到 PATH 中的 uv，流程停在环境准备阶段 |
+| 登录 shell 中的 uv | 修复后通过 | 补齐用户登录环境后，精简 PATH 的 zsh 登录 shell 找到已安装的 uv 0.11.7 |
+| CodeKit Compile | 通过 | SDK v2.5.1、sf32lb52-lchspi-ulp，退出码 0，环境成功加载 |
+| 重新烧录与屏幕核对 | 未执行 | 待用户重新触发 Download |
