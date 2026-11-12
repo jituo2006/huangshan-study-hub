@@ -1,4 +1,8 @@
 #APP specific configuration.
+config STUDY_LCD_COLOR_TEST
+    bool "Boot into direct LCD color-bar diagnosis"
+    default n
+
 config CUSTOM_MEM_MAP
     bool 
 	select custom_mem_map

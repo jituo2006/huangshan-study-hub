@@ -224,4 +224,12 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | LVGL 到 LCD 路径 | 构建通过 | LCD_FB_USING_NONE=y，保留局部 SRAM 绘图缓冲，禁用 LCD PSRAM 帧缓冲中转 |
 | CodeKit 下载及校验 | 通过 | 用户明确授权，/dev/tty.usbserial-1120、1000000，write_flash --verify 退出码 0 |
 | 新版启动 | 通过 | 收到 direct partial-buffer flush 标识、UI ready、显示 ON 和 BLE 广播成功 |
-| 屏幕可见显示 | 待确认 | 编译、下载、ON 日志均不能替代实物画面确认 |
+| 屏幕可见显示 | 失败，仍黑屏 | 用户确认新路径固件仍完全黑屏 |
+
+## 20. 底层色带测试准备：2026-11-13
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| 纯色带固件 | 构建通过 | 直接使用 LCD 驱动和 SRAM RGB565 缓冲，保留 shell，主镜像 509,904 字节 |
+| 烧录 | 未执行 | 自动审批要求这版固件的明确授权，已向用户请求 |
+| 色带显示及硬件判断 | 未执行 | 尚不能判定屏幕或主板损坏 |

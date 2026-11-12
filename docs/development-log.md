@@ -151,4 +151,10 @@
 
 - 用户确认仍完全黑屏。检查 SDK 的 LVGL v9 适配层后，选用现有 LCD_FB_USING_NONE 配置，令 SRAM 中的局部绘图缓冲直接送至屏幕，排除原先 PSRAM 帧缓冲中转路径。保留此前关闭 TE 的设置和 Anki UI，增加启动路径标识。该选择是定位用假设，尚不能归因为 PSRAM。
 - [SiFli 论坛的同类问题](https://bbs.sifli.com/t/topic/1121)也报告了 CO5300 识别、ON 日志与黑屏同时出现，以及直接写色块与 LVGL 刷新的表现差异；其硬件和 SDK 与本板不同，仅作排查参考。
-- CodeKit 构建成功。主镜像 1,799,752 字节，SHA-256 1cd8de49dbe8f5f8489d2585056737f01c94453aaf491760deaa3c00761c1e83。用户明确授权后，通过实际端口下载并校验，退出码 0。启动日志确认 direct partial-buffer flush、UI ready、显示 ON 和 BLE 广播成功。实物画面待用户确认。
+- CodeKit 构建成功。主镜像 1,799,752 字节，SHA-256 1cd8de49dbe8f5f8489d2585056737f01c94453aaf491760deaa3c00761c1e83。用户明确授权后，通过实际端口下载并校验，退出码 0。启动日志确认 direct partial-buffer flush、UI ready、显示 ON 和 BLE 广播成功。用户随后确认仍完全黑屏，直接刷新未恢复显示。
+
+## 2026-11-13：准备底层色带测试
+
+- 直接刷新仍黑屏后，增加默认关闭的 STUDY_LCD_COLOR_TEST 编译选项，本机诊断配置暂启用它。此模式按 SDK example/rt_driver 的接口，从 SRAM 中直接向 LCD 发送 RGB565 红、绿、蓝三条色带，每片等待 DMA 完成后才复用缓冲区，亮度设为 100。保留 RT-Thread shell，用于后续寄存器检查。
+- CodeKit 编译通过，诊断主镜像 509,904 字节，SHA-256 842ef15a41b5ae09f20be024876b2630dba7c2e878c735bede317793c334bf54。
+- 本次烧录被自动审批拒绝，理由是之前授权对应直接刷新固件，未明确覆盖不同的纯色带固件。已请求该诊断版本的明确授权，当前板上仍为直接刷新版。色带可见性和硬件故障原因尚未验证。
