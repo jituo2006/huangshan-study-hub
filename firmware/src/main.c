@@ -48,7 +48,6 @@ static int lcd_color_test(void)
         }
     }
     rt_device_control(lcd,RTGRAPHIC_CTRL_SET_BRIGHTNESS,&brightness);
-    rt_device_control(lcd,RTGRAPHIC_CTRL_POWERON,RT_NULL);
     rt_kprintf("[studyhub] RAW LCD transfers complete; red/green/blue bands; brightness 100\n");
     return RT_EOK;
 }
