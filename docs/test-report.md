@@ -197,3 +197,13 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 登录 shell 中的 uv | 修复后通过 | 补齐用户登录环境后，精简 PATH 的 zsh 登录 shell 找到已安装的 uv 0.11.7 |
 | CodeKit Compile | 通过 | SDK v2.5.1、sf32lb52-lchspi-ulp，退出码 0，环境成功加载 |
 | 重新烧录与屏幕核对 | 未执行 | 待用户重新触发 Download |
+
+## 17. 实物黑屏诊断：2026-11-12
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| 原固件启动和串口 | 通过启动，LCD 刷新失败 | 收到 CO5300 ID 0x331100、UI ready，随后 draw_core timeout、lcd_task 断言 |
+| 关闭 TE 的诊断固件 | 构建及烧录通过 | 用户授权，CodeKit write_flash --verify 退出码 0，诊断标识出现在启动日志 |
+| 诊断固件首帧发送 | 通过 | 日志出现 Auto turn on display、set brightness 50、INITIALIZED -> ON |
+| 实物显示 | 失败，仍黑屏 | 用户两次确认，尚未解决；不能将日志 ON 当作屏幕验收 |
+| 当前串口应用握手 | 通过 | /dev/tty.usbserial-110，1000000 波特率，四次 hello 返回同一启动实例及 studyhub-0.4 |

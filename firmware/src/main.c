@@ -6,7 +6,10 @@
 int main(void)
 {
     rt_err_t ret;
-    rt_kprintf("[studyhub] studyhub-0.2 / SDK 2.5.1 / LVGL v9 / BLE + UART\n");
+    rt_kprintf("[studyhub] studyhub-0.4 / SDK 2.5.1 / LVGL v9 / BLE + UART\n");
+#ifndef LCD_CO5300_VSYNC_ENABLE
+    rt_kprintf("[studyhub] CO5300 TE wait disabled\n");
+#endif
     ret=study_app_init();
     if(ret!=RT_EOK) {rt_kprintf("[studyhub] app init failed: %d\n",ret);return ret;}
     ret=littlevgl2rtt_init("lcd");

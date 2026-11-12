@@ -133,3 +133,10 @@
 - 用户的下载日志在加载 SDK export.sh 时报告找不到 uv，并显示无退出码。实际 uv 0.11.7 已安装在用户工具目录；该目录此前只在交互式 zsh 配置中加入 PATH，而 CodeKit 使用非交互登录 shell。
 - 为本机 zsh 登录环境补上已有工具目录。以精简 PATH 启动登录 shell 后，uv 路径和版本检查通过；通过 CodeKit 加载 SDK 并执行 Compile，退出码为 0。共享 SDK 和工具安装沿用现有环境。
 - 当前 CodeKit 已选板型 sf32lb52-lchspi-ulp、串口 /dev/tty.usbserial-1120、下载速率 1000000。此轮验证了环境与编译，烧录待用户重新触发。
+
+## 2026-11-12：黑屏串口诊断，显示问题仍未解决
+
+- 下载记录确认原镜像写入并校验成功。通过 CodeKit 打开实际串口，在 RTS 复位后收到 CO5300 ID 0x331100、UI ready，以及第一次刷新 draw_core timeout 和 lcd_task 断言。串口监视默认 DTR 脉冲没有带来启动输出，RTS 脉冲可触发启动。
+- 将项目的 LCD_CO5300_VSYNC_ENABLE 暂时设为 n，以验证 TE 等待。同步纠正启动横幅硬编码的旧版号，增加诊断标识。CodeKit 编译成功，经用户明确授权烧录并校验成功。诊断主镜像 1,806,296 字节，SHA-256 c1bd2ba8eb50f2b0ea932713d82e1be79ad49dcee228af2d111da32cd2239c99。
+- 诊断固件日志出现 Auto turn on display、brightness 50 和 INITIALIZED -> ON，用户确认实物仍黑屏。因此关闭 TE 仅通过了首帧发送检查，尚未恢复可见显示，不能判定为黑屏修复。
+- 当前串口为 /dev/tty.usbserial-110。一次握手及随后三次握手均返回 studyhub-0.4，启动实例一致。用户澄清当前使用的是另一根线，线材原因未确认。后续应继续核对实际显示链路。原始串口日志仅存本机忽略目录。
