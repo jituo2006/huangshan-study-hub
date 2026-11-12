@@ -207,3 +207,12 @@ PYTHONPATH=host/src python3 scripts/check_anki_integration.py
 | 诊断固件首帧发送 | 通过 | 日志出现 Auto turn on display、set brightness 50、INITIALIZED -> ON |
 | 实物显示 | 失败，仍黑屏 | 用户两次确认，尚未解决；不能将日志 ON 当作屏幕验收 |
 | 当前串口应用握手 | 通过 | /dev/tty.usbserial-110，1000000 波特率，四次 hello 返回同一启动实例及 studyhub-0.4 |
+
+## 18. 换接后的串口检查：2026-11-13
+
+| 检查 | 状态 | 实际结果 |
+| --- | --- | --- |
+| 端口与速率 | 通过 | 真实 USB 端口 /dev/tty.usbserial-1120，1000000、8N1；CodeKit 监视端口已更新 |
+| 启动与显示驱动日志 | 已收到 | studyhub-0.4、CO5300 ID 0x331100、UI ready、亮度 50、INITIALIZED -> ON、BLE 广播成功 |
+| 应用响应 | 通过 | 两次 hello、两次 ping 均返回匹配成功响应，启动实例一致 |
+| 屏幕可见显示 | 未确认恢复 | 用户报告黑屏，当前日志未出现先前的刷新超时和断言；可见画面需实物确认 |
