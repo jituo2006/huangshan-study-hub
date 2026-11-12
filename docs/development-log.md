@@ -146,3 +146,9 @@
 - 用户报告已烧录但屏幕未亮。当前枚举出的 USB 串口为 /dev/tty.usbserial-1120，VID 1a86 / PID 7523；CodeKit 原先保留的下载端口和监视端口均已失效。连接实际端口后，监视配置更新为 1000000、8N1。
 - 捕获到 studyhub-0.4 启动日志、CO5300 ID 0x331100、UI ready、亮度 50、显示状态 INITIALIZED -> ON 和 BLE advertising status=0。本次观察期间未收到先前的 draw_core timeout 或断言。
 - 两次只读 hello 和两次 ping 均收到匹配的成功响应，启动实例一致，确认应用工作线程可响应。串口和固件启动检查通过；驱动日志不能证明屏幕实际发光，黑屏原因仍需沿显示链路排查。
+
+## 2026-11-13：直接刷新路径诊断
+
+- 用户确认仍完全黑屏。检查 SDK 的 LVGL v9 适配层后，选用现有 LCD_FB_USING_NONE 配置，令 SRAM 中的局部绘图缓冲直接送至屏幕，排除原先 PSRAM 帧缓冲中转路径。保留此前关闭 TE 的设置和 Anki UI，增加启动路径标识。该选择是定位用假设，尚不能归因为 PSRAM。
+- [SiFli 论坛的同类问题](https://bbs.sifli.com/t/topic/1121)也报告了 CO5300 识别、ON 日志与黑屏同时出现，以及直接写色块与 LVGL 刷新的表现差异；其硬件和 SDK 与本板不同，仅作排查参考。
+- CodeKit 构建成功。主镜像 1,799,752 字节，SHA-256 1cd8de49dbe8f5f8489d2585056737f01c94453aaf491760deaa3c00761c1e83。用户明确授权后，通过实际端口下载并校验，退出码 0。启动日志确认 direct partial-buffer flush、UI ready、显示 ON 和 BLE 广播成功。实物画面待用户确认。

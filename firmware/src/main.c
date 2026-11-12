@@ -10,6 +10,9 @@ int main(void)
 #ifndef LCD_CO5300_VSYNC_ENABLE
     rt_kprintf("[studyhub] CO5300 TE wait disabled\n");
 #endif
+#ifdef LCD_FB_USING_NONE
+    rt_kprintf("[studyhub] LCD path: direct partial-buffer flush\n");
+#endif
     ret=study_app_init();
     if(ret!=RT_EOK) {rt_kprintf("[studyhub] app init failed: %d\n",ret);return ret;}
     ret=littlevgl2rtt_init("lcd");
