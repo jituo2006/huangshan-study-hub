@@ -2,6 +2,7 @@
 #include "rtthread.h"
 #include "littlevgl2rtt.h"
 #include "app/study_model.h"
+#include "motion/study_wrist.h"
 
 int main(void)
 {
@@ -19,6 +20,7 @@ int main(void)
         return ret;
     }
     study_ui_init();
+    if(study_motion_init()!=RT_EOK)rt_kprintf("[wrist] thread unavailable; gesture disabled\n");
     rt_kprintf("[studyhub] UI ready 390x450 / UART1 1000000\n");
     for (;;) {
         study_ui_update();

@@ -24,6 +24,7 @@
 - [蓝牙与 Mac 进度](docs/anki-ble.md)：运行方法、布局注释和实测边界。
 - [云端单词库](docs/vocabulary-cloud.md)：字段、同步规则和 Cloudflare 部署。
 - [首页与验收工具](docs/home-and-tools.md)：星空首页、三入口、天气、今日 +10、100 词测试重置。
+- [通用抬腕亮灭屏](docs/wrist-screen.md)：额外板端模块、3 秒冷却与实测边界。
 - [开发日志](docs/development-log.md)、[测试报告](docs/test-report.md)、[使用与开发说明](docs/user-guide.md)、[第三方清单](docs/third-party.md)。
 
 ## 运行框架检查

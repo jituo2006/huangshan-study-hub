@@ -1,4 +1,5 @@
 #include "study_model.h"
+#include "motion/study_wrist.h"
 #include "study_panels.h"
 #include "lvgl.h"
 #include <string.h>
@@ -150,6 +151,7 @@ void study_ui_update(void)
     static const char *names[]={"Again","Hard","Good","Easy"};
     static char text[STUDY_TEXT_BYTES*2+32];char label[80];int idle,question,answer,ready;
     if(!study_app_snapshot(&current))return;
+    study_screen_apply(current.screen_on);
     lv_label_set_text(status_label,current.connected?"Computer connected":"Computer disconnected");
     lv_label_set_text(menu_status,current.connected?"Computer connected":"Computer disconnected");
     lv_label_set_text(footer,current.connected&&current.link==STUDY_LINK_BLE?"BLE / v1":

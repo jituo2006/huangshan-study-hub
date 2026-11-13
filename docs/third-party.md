@@ -34,4 +34,7 @@
 | StudyHub Anki native 小扩展 | 今日 +10 | 自行编写，调用已有 Anki 26.09.4 的 CustomStudyRequest/new_limit_delta 与 CollectionOp；仅本机鉴权端口 8766 | 参考本机已安装 Anki 对应 API；不复制或修改 Anki/AnkiConnect 源码，不另设项目许可证；实机待测 |
 | 天气及 My Day 面板 | 板端交互 | LVGL 原生控件自行绘制图标与界面，SQLite/标准库实现本地任务；无新依赖 | 仅参考 Microsoft To Do 的浅色列表、蓝色标题与圆形勾选视觉，不复制微软素材、商标或资源，不接微软账号 |
 
+| SDK 通用抬腕示例 / CWM | 额外手势模块 | SDK v2.5.1 `example/pm/raise_wrist`、`external/cwm_lib`；链接现有 `libCWM_LIB_FULL_gcc.a`，未新增下载 | CWM 适配源码附 SiFli 限制许可（仅用于 SiFli IC，禁止逆向二进制），不能一概称为 Apache-2.0；保留 SDK 原始文件与许可，不复制算法库到仓库。参考接口，自写线程、事件冷却和屏幕适配 |
+| ST LSM6DSL 底层驱动 | IMU I2C 与物理单位转换 | SDK v2.5.1 `customer/peripherals/sensor/LSM6DSL/libraries`，使用现有 API 并检查 I/O 错误 | ST 2018 三条款许可，原始源码留在 SDK，二进制分发声明见 [ST notice](../firmware/LICENSE-ST-LSM6DSL.txt)；未修改 SDK |
+
 当前未为整个课程项目指定开源许可证；创建 GitHub 仓库并不代表已决定对全部代码或第三方内容重新授权。

@@ -164,6 +164,10 @@ static void handle(cJSON *r, enum study_link link)
 static void act(struct study_intent intent)
 {
     const char *op; cJSON *r,*p;
+    if(intent.action==STUDY_SCREEN_TOGGLE) {
+        model.screen_on=!model.screen_on;publish();return;
+    }
+    if(!model.screen_on)return;
     /* A touch belongs to the exact snapshot shown on screen. In particular,
      * a delayed grade after reconnect must not apply to a different card. */
     if(intent.revision!=model.revision) {publish();return;}
@@ -285,7 +289,7 @@ int study_app_init(void)
     err=rt_device_open(uart,RT_DEVICE_OFLAG_RDWR|RT_DEVICE_FLAG_INT_RX);if(err!=RT_EOK)return err;
     uart->open_flag &= ~RT_DEVICE_FLAG_STREAM;
     if(study_ble_init()!=RT_EOK)rt_kprintf("[studyhub] BLE init failed; UART is available\n");
-    strcpy(model.state,"idle");strcpy(model.message,"Connect the computer bridge.");publish();
+    model.screen_on=1;strcpy(model.state,"idle");strcpy(model.message,"Connect the computer bridge.");publish();
     t=rt_thread_create("study_link",worker,RT_NULL,12288,20,10);if(!t)return -RT_ENOMEM;
     return rt_thread_startup(t);
 }

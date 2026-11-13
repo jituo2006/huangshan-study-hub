@@ -3,3 +3,11 @@ config CUSTOM_MEM_MAP
     bool 
 	select custom_mem_map
 	default y    
+
+config STUDY_USING_WRIST
+    bool "StudyHub wrist flip screen toggle"
+    default n
+    select BSP_USING_I2C3
+    select SENSOR_USING_6D
+    select ACC_USING_LSM6DSL
+    select USING_CWM_LIB

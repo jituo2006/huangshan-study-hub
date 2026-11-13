@@ -2,8 +2,8 @@ import os
 from building import *
 
 # Add source code
-src = Glob('*.c') + Glob('app/*.c') + Glob('ui/*.c') + Glob('link/*.c')
+src = Glob('*.c') + Glob('app/*.c') + Glob('ui/*.c') + Glob('link/*.c') + Glob('motion/*.c')
 cwd = GetCurrentDir()
-group = DefineGroup('Applications', src, depend = [''], CPPPATH=[cwd+'/app', cwd+'/link'])
+group = DefineGroup('Applications', src, depend = [''], CPPPATH=[cwd, cwd+'/app', cwd+'/link', cwd+'/motion'])
 
 Return('group')

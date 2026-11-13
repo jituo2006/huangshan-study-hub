@@ -29,5 +29,7 @@ jobs:
         env:
           PYTHONPATH: host/src
         run: python -m unittest discover -s host/tests -v
+      - name: Check wrist event cooldown
+        run: python scripts/check_c_motion.py
       - name: Check whitespace
         run: git show --format= --check HEAD
