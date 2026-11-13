@@ -52,6 +52,8 @@ CodeKit 报 `uv was not found in PATH` 时，先检查 uv 是否位于 `~/.local
 
 当前黑屏诊断配置启用了 `CONFIG_STUDY_LCD_COLOR_TEST=y`。此模式直接显示红绿蓝色带，并保留 RT-Thread shell。恢复 Anki 程序时，将该选项设为 `n`，重新编译和烧录。配置及实物结果见开发日志与测试报告。
 
+当前诊断固件没有注册 SDK 的电池检测 ADC，`get_cc_volt` 会在空 ADC 设备处断言，应避免调用。`aw32001 status` 在电池故障分支含充电重新使能操作，不能作为完全无副作用的查询使用。
+
 **RT-Thread 和 LVGL 的必要性：** 两者已经包含在 SDK 中，没有作为独立电脑应用安装。`rtos/rtthread` 提供固件线程、调度、队列、串口设备接口；`external/lvgl_v9` 提供屏幕、字体和触摸控件，另由 `middleware/lvgl` 对接板卡显示驱动。当前页面及线程架构直接依赖它们，移除会导致固件无法编译/运行。LVGL 9.4.0 是 SDK v2.5.1 自带的组件版本，不是额外升级 SDK。
 
 清理范围仅为项目内临时 `data/SiFli-SDK`、`data/sifli-tools`、`data/uv-cache` 及旧 SDK 路径对应的构建缓存；用户 SDK、CodeKit 全局配置、Anki 环境和运行数据不随之删除。
