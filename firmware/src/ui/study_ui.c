@@ -3,6 +3,10 @@
 #include <string.h>
 #include <stdio.h>
 
+#if !LV_USE_FONT_COMPRESSED
+#error "StudyHub fonts require LV_USE_FONT_COMPRESSED"
+#endif
+
 LV_FONT_DECLARE(study_font_text_16)
 LV_FONT_DECLARE(study_font_text_bold_28)
 
