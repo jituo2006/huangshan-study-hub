@@ -33,10 +33,12 @@ UART 是首次接板调试链路。后续 BLE 代码与 Mac 进度页见 [蓝牙
 | --- | --- | --- |
 | `~/SiFli-SDK/v2.5.1` | SDK、BSP，以及 RT-Thread/LVGL 等固件组件源码 | 保留，唯一 SDK |
 | `~/.sifli` | SDK 配套 Python、ARM GCC、sftool 与官方环境状态 | 保留，与 CodeKit 共用 |
-| 项目 `.venv` | 电脑端 Anki/Qt、串口配套程序环境 | 保留，用途独立于 SDK |
-| 项目 `data/qt-runtime` | 本机 Anki Qt 插件适配 | 保留，当前 Anki 进程需要 |
+| 项目 `.venv` | 电脑端 Anki/Qt、BLE 与串口环境入口；本机链接到 `~/Library/Caches/StudyHub/host-venv` | 保留，用途独立于 SDK |
+| 项目 `data/qt-runtime` | 旧环境的本机 Anki Qt 插件适配 | 保留归档，当前缓存目录中的环境直接使用自身插件 |
 | 项目 `data/anki-sandbox`、`data/operations.sqlite3` | 测试词库、复习记录与写操作确认日志 | 保留，不能当构建缓存删除 |
 | 项目 `data/firmware-archive/d931787` | 清理前已烧录固件及调试 ELF | 保留，供旧实测证据追溯 |
+
+本机旧 Python 环境读取和卸载依赖文件时曾持续阻塞，原目录保存在忽略的 `data/venv-archive/host-before-working-restore`。当前环境按项目已有的 Anki、BLE 和 UART 版本清单重建，启动命令继续使用 `.venv/bin/python`。Anki 启动脚本在 macOS 使用 `~/Library/Caches/StudyHub/python` 保存生成字节码，词库与本地配置沿用既有位置。
 
 从项目根目录构建：
 
@@ -50,9 +52,7 @@ python3 scripts/check_c_protocol.py
 
 CodeKit 报 `uv was not found in PATH` 时，先检查 uv 是否位于 `~/.local/bin/uv`。CodeKit 1.4.4 的构建/下载环境使用非交互登录 shell；macOS zsh 只在 `~/.zshrc` 加 PATH 时，该任务可能找不到 uv。可在 `~/.zprofile` 中为已有的 `~/.local/bin` 添加 PATH，再通过 CodeKit Compile 验证环境。下载日志中的 `finished with no exit code` 可能是环境准备失败，需检查前面的错误，不能据此认定烧录成功。
 
-当前黑屏诊断配置启用了 `CONFIG_STUDY_LCD_COLOR_TEST=y`。此模式直接显示红绿蓝色带，并保留 RT-Thread shell。恢复 Anki 程序时，将该选项设为 `n`，重新编译和烧录。配置及实物结果见开发日志与测试报告。
-
-当前诊断固件没有注册 SDK 的电池检测 ADC，`get_cc_volt` 会在空 ADC 设备处断言，应避免调用。`aw32001 status` 在电池故障分支含充电重新使能操作，不能作为完全无副作用的查询使用。
+正常固件启动进入 Anki 界面，采用 SDK 默认 LCD 帧缓冲并启用 CO5300 TE 同步。色带测试和临时显示诊断配置已移除。屏幕连接器需要完整连接，启动、传输日志和驱动 ON 状态均需结合实物画面确认。此前黑屏排查过程保留在开发日志和测试报告中。
 
 **RT-Thread 和 LVGL 的必要性：** 两者已经包含在 SDK 中，没有作为独立电脑应用安装。`rtos/rtthread` 提供固件线程、调度、队列、串口设备接口；`external/lvgl_v9` 提供屏幕、字体和触摸控件，另由 `middleware/lvgl` 对接板卡显示驱动。当前页面及线程架构直接依赖它们，移除会导致固件无法编译/运行。LVGL 9.4.0 是 SDK v2.5.1 自带的组件版本，不是额外升级 SDK。
 
