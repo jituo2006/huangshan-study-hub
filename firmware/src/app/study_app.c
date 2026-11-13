@@ -121,6 +121,38 @@ static void handle(cJSON *r, enum study_link link)
         snapshot_revision=(unsigned int)v->valuedouble;apply_view(item(p,"view"));publish();return;
     }
     if(!eq(r,"type","response")||!pending_id[0]||!eq(r,"request_id",pending_id)||!eq(r,"op",pending_op))return;
+    if(!strcmp(pending_op,"weather.get")) {
+        if(eq(r,"status","ok")) {
+            const cJSON *w=item(p,"result");
+            copy_text(model.weather_text,sizeof(model.weather_text),item(w,"text"));
+            model.weather_ready=copy_text(model.weather_city,sizeof(model.weather_city),item(w,"city"))&&
+                copy_text(model.weather_temperature,sizeof(model.weather_temperature),item(w,"temperature"))&&
+                copy_text(model.weather_condition,sizeof(model.weather_condition),item(w,"condition"))&&
+                copy_text(model.weather_range,sizeof(model.weather_range),item(w,"high_low"))&&
+                copy_text(model.weather_updated,sizeof(model.weather_updated),item(w,"updated"));
+            model.weather_cached=cJSON_IsTrue(item(w,"cached"));model.weather_offline=cJSON_IsTrue(item(w,"offline"));
+            v=item(w,"icon");model.weather_icon=cJSON_IsNumber(v)?v->valueint:5;
+        }
+        else {copy_text(model.weather_text,sizeof(model.weather_text),item(item(r,"error"),"message"));model.weather_offline=1;model.weather_cached=1;}
+    }
+    if(!strncmp(pending_op,"todo.",5)) {
+        if(eq(r,"status","ok")) {
+            const cJSON *result=item(p,"result"),*tasks=item(result,"tasks");
+            int n=cJSON_GetArraySize(tasks);model.task_count=0;
+            for(int i=0;i<n&&i<5;i++) {
+                struct study_task *t=&model.tasks[i];const cJSON *task=cJSON_GetArrayItem(tasks,i);
+                if(!copy_text(t->id,sizeof(t->id),item(task,"id"))||!copy_text(t->title,sizeof(t->title),item(task,"title")))break;
+                t->completed=cJSON_IsTrue(item(task,"completed"));v=item(task,"version");t->version=cJSON_IsNumber(v)?v->valueint:0;
+                model.task_count++;
+            }
+            v=item(result,"total");model.task_total=cJSON_IsNumber(v)?v->valueint:0;
+            v=item(result,"completed");model.task_completed=cJSON_IsNumber(v)?v->valueint:0;
+            v=item(result,"page");model.task_page=cJSON_IsNumber(v)?v->valueint:0;
+            v=item(result,"pages");model.task_pages=cJSON_IsNumber(v)?v->valueint:1;
+            copy_text(model.task_date,sizeof(model.task_date),item(result,"date"));
+            model.task_message[0]=0;model.task_revision++;
+        } else copy_text(model.task_message,sizeof(model.task_message),item(item(r,"error"),"message"));
+    }
     apply_view(item(p,"view"));model.busy=0;pending_id[0]=0;
     if(!eq(r,"status","ok")) {
         const cJSON *e=item(r,"error");
@@ -137,6 +169,11 @@ static void act(struct study_intent intent)
     if(intent.revision!=model.revision) {publish();return;}
     if(!model.connected||model.busy||pending_id[0])return;
     if(intent.action==STUDY_START) {if(strcmp(model.state,"idle")&&strcmp(model.state,"empty"))return;op="anki.start";}
+    else if(intent.action==STUDY_EXTRA) {if(strcmp(model.state,"idle")&&strcmp(model.state,"empty"))return;op="anki.extra";}
+    else if(intent.action==STUDY_WEATHER) {op="weather.get";}
+    else if(intent.action==STUDY_TODO_LIST) {op="todo.list";}
+    else if(intent.action==STUDY_TODO_CREATE) {op="todo.create";}
+    else if(intent.action==STUDY_TODO_COMPLETE) {op="todo.complete";}
     else if(intent.action==STUDY_REVEAL) {
         if(strcmp(model.state,"question"))return;
         if(model.cached_answer) {
@@ -149,7 +186,17 @@ static void act(struct study_intent intent)
     else return;
     snprintf(pending_id,sizeof(pending_id),"%s-%u",device_instance,++sequence);strcpy(pending_op,op);
     r=envelope("request",op,pending_id);p=cJSON_AddObjectToObject(r,"payload");
-    if(intent.action!=STUDY_START)cJSON_AddStringToObject(p,"review_session",review_session);
+    if(intent.action==STUDY_REVEAL||intent.action==STUDY_GRADE||intent.action==STUDY_END)cJSON_AddStringToObject(p,"review_session",review_session);
+    if(intent.action==STUDY_WEATHER)cJSON_AddBoolToObject(p,"refresh",1);
+    if(intent.action==STUDY_EXTRA)cJSON_AddStringToObject(r,"operation_id",pending_id);
+    if(intent.action==STUDY_TODO_LIST)cJSON_AddNumberToObject(p,"page",intent.rating);
+    if(intent.action==STUDY_TODO_CREATE) {
+        cJSON_AddStringToObject(p,"title",intent.text);cJSON_AddStringToObject(r,"operation_id",pending_id);
+    }
+    if(intent.action==STUDY_TODO_COMPLETE) {
+        cJSON_AddStringToObject(p,"task_id",intent.task_id);cJSON_AddNumberToObject(p,"version",intent.version);
+        cJSON_AddBoolToObject(p,"completed",intent.rating);cJSON_AddStringToObject(r,"operation_id",pending_id);
+    }
     if(intent.action==STUDY_REVEAL||intent.action==STUDY_GRADE) {
         cJSON_AddStringToObject(p,"card_id",card_id);cJSON_AddNumberToObject(p,"card_revision",model.card_revision);
     }
@@ -158,13 +205,14 @@ static void act(struct study_intent intent)
         if(model.cached_answer)cJSON_AddBoolToObject(p,"reveal_before_grade",1);
     }
     model.busy=1;
+    if(!strncmp(op,"todo.",5))model.task_message[0]=0;
     strcpy(model.message,intent.action==STUDY_GRADE?"Saving rating in Anki...":"Loading from Mac...");
     pending_at=now_ms();publish();send_json(r);
 }
 static void disconnect(void)
 {
     model.connected=0;model.link=STUDY_LINK_NONE;model.busy=0;model.cached_answer=0;session[0]=0;
-    if(pending_id[0])strcpy(model.state,"unknown");
+    if(pending_id[0]&&(!strcmp(pending_op,"anki.grade")||!strcmp(pending_op,"anki.extra")))strcpy(model.state,"unknown");
     strcpy(model.message,pending_id[0]?"Link lost. Check PC before continuing.":"Waiting for computer...");
     pending_id[0]=0;
     memset(&uart_decoder,0,sizeof(uart_decoder));memset(&ble_decoder,0,sizeof(ble_decoder));
@@ -198,7 +246,15 @@ static void worker(void *unused)
         study_decoder_expire(&uart_decoder,now_ms());study_decoder_expire(&ble_decoder,now_ms());
         if(model.connected && (unsigned int)(now_ms()-last_rx)>6000)disconnect();
         if(model.busy && (unsigned int)(now_ms()-pending_at)>15000) {
-            model.busy=0;strcpy(model.state,"unknown");strcpy(model.message,"Result unknown. Check Anki on PC. No retry.");publish();
+            model.busy=0;
+            if(!strcmp(pending_op,"weather.get")||!strncmp(pending_op,"todo.",5)) {
+                if(!strcmp(pending_op,"weather.get")){strcpy(model.weather_text,"Weather request timed out. Check Mac network.");model.weather_offline=1;model.weather_cached=1;}
+                else strcpy(model.task_message,"Request timed out. Refresh before editing again.");
+                pending_id[0]=0;
+            } else {
+                strcpy(model.state,"unknown");strcpy(model.message,"Result unknown. Check Anki on PC. No retry.");
+            }
+            publish();
         }
         if(rt_mq_recv(intents,&intent,sizeof(intent),0)==RT_EOK)act(intent);
         rt_thread_mdelay(5);
@@ -234,6 +290,13 @@ int study_app_init(void)
     return rt_thread_startup(t);
 }
 int study_app_post(int action,int rating,unsigned int revision)
-{struct study_intent i={action,rating,revision};return rt_mq_send(intents,&i,sizeof(i));}
+{struct study_intent i={.action=action,.rating=rating,.revision=revision};return rt_mq_send(intents,&i,sizeof(i));}
+int study_app_post_task(int action,int completed,const char *text,const char *id,int version,unsigned int revision)
+{
+    struct study_intent i={.action=action,.rating=completed,.revision=revision,.version=version};
+    if(text){if(strlen(text)>=sizeof(i.text))return -RT_ERROR;strcpy(i.text,text);}
+    if(id){if(strlen(id)>=sizeof(i.task_id))return -RT_ERROR;strcpy(i.task_id,id);}
+    return rt_mq_send(intents,&i,sizeof(i));
+}
 int study_app_snapshot(struct study_snapshot *out)
 {return rt_mq_recv(snapshots,out,sizeof(*out),0)==RT_EOK;}

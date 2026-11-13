@@ -48,14 +48,14 @@ host storage → ports + SQLite
 | 路径 | 内容与下一步 | 当前状态 |
 | --- | --- | --- |
 | `firmware/project/` | 接入课程脚手架的 SCons、Kconfig 与板型设置 | 课程工程已接入，已真实构建并烧录 |
-| `firmware/src/app/` | 应用状态机、业务事件、本地计时 | Anki 业务已接入；待办/天气/计时待实现 |
-| `firmware/src/ui/` | 首页和 Anki/待办/天气/状态页 | Anki 业务已接入；待办/天气/计时待实现 |
+| `firmware/src/app/` | 应用状态机、业务事件、本地计时 | Anki、结构化天气和本地待办已接入；计时待实现 |
+| `firmware/src/ui/` | 首页和 Anki/待办/天气/状态页 | 五页导航、简约天气、My Day 待办已实现；实物新交互待验收 |
 | `firmware/src/link/` | C 帧解析、会话检查、BLE/UART 接入 | C 解码、UART 与 BLE Peripheral 已实现；BLE 实物待验证 |
 | `host/src/studyhub/config.py` | TOML 配置与基本校验 | 已实现基础框架 |
 | `host/src/studyhub/protocol.py` | 有界帧编码/拼接及信封校验 | 已实现基础框架 |
 | `host/src/studyhub/ports.py` | 传输、三项服务和操作存储接口 | 仅接口定义，不是业务实现 |
 | `host/src/studyhub/transports/` | BLE Central、UART 两个实现 | UART 前版已实测；BLE Central 已实现，实物待验证 |
-| `host/src/studyhub/services/` | Anki、Todoist、天气实际客户端 | Anki API v1 已真实联调；其余待实现 |
+| `host/src/studyhub/services/` | Anki、本地待办、天气客户端 | Anki API v1 已真实联调；Open-Meteo 和本地任务已实现，真实新交互待验收；Todoist 未接入 |
 | `host/src/studyhub/anki_runtime.py` | Anki 信封分发、会话与写入去重 | 已实现本地初版 |
 | `host/src/studyhub/preview.py` | 仅绑定回环地址的小屏预览 | 已完成真实翻卡与评价 |
 | `host/src/studyhub/storage/` | SQLite 缓存及操作记录 | 操作记录已实现；缓存待实现 |
@@ -95,6 +95,10 @@ BLE 专项预研预算约半天。第 4 天结束后冻结新增大功能，最�
 Mac 只读页使用 `services/anki_progress.py` 从 AnkiConnect 读取牌组计数、词卡调度和最近记录，`monitor.py` 只在回环地址提供页面。桥接与进度共用事件循环，已确认评价通知进度刷新；只读查询不占用复习写入锁，也不生成新的评价。
 
 Mac 桥接可启用[云端单词库](vocabulary-cloud.md)。Anki 确认评价后，在同一个 SQLite 事务中记录操作结果并为符合格式的词卡更新待同步队列。独立后台任务发送 HTTPS 写入，不占用 Anki 复习锁或 BLE 链路。板端沿用共享 v1 协议。
+
+首页增量：UI 线程管理星空/列表/Anki/天气/待办占位五个本地页面。天气意图经应用队列、共享 weather.get 到电脑，services/weather.py 在线程中访问 Open-Meteo，独立锁和带时间缓存不占用 Anki 写锁。待办无真实服务接入。anki.extra 使用现有写操作日志，在电脑独立本机小扩展调用原生 Custom Study；scripts/reset_anki_demo.py 为显式验收工具，通过原生 scheduling.reset 复位指定 100 卡，确认后将 unseen 状态和审计原子写入原 SQLite。详见[首页与工具](home-and-tools.md)；这些新增服务尚待实物/真实 API 验收。
+
+后续面板增量将待办占位替换为 My Day 本地列表，services/todo.py 通过独立 SQLite tasks.sqlite3 保存普通任务与幂等回执，新增/完成在事务中确认。任务读写在电脑线程执行，不持有 Anki 锁。新增 study_panels.c 管理天气卡片、任务行与输入键盘，业务状态仍归应用模型。天气/待办响应不附带 Anki view，单帧最多五项且保证容量边界。微软仅为视觉参考，没有账号接入。
 
 ## 7. 版本管理
 

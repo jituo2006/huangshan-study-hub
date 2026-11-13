@@ -11,7 +11,7 @@
     "session": {"$ref": "#/$defs/id"},
     "request_id": {"$ref": "#/$defs/id"},
     "operation_id": {"$ref": "#/$defs/id"},
-    "op": {"enum": ["system.hello", "system.ping", "system.status", "anki.start", "anki.reveal", "anki.grade", "anki.end", "todo.list", "todo.complete", "weather.get", "operation.get", "snapshot.updated", "system.log"]},
+    "op": {"enum": ["system.hello", "system.ping", "system.status", "anki.start", "anki.reveal", "anki.grade", "anki.end", "anki.extra", "todo.list", "todo.create", "todo.complete", "weather.get", "operation.get", "snapshot.updated", "system.log"]},
     "payload": {"type": "object"},
     "status": {"enum": ["ok", "error", "unknown"]},
     "error": {
@@ -45,7 +45,7 @@
       },
       "else": {
         "required": ["request_id"],
-        "properties": {"op": {"enum": ["system.hello", "system.ping", "system.status", "anki.start", "anki.reveal", "anki.grade", "anki.end", "todo.list", "todo.complete", "weather.get", "operation.get"]}}
+        "properties": {"op": {"enum": ["system.hello", "system.ping", "system.status", "anki.start", "anki.reveal", "anki.grade", "anki.end", "anki.extra", "todo.list", "todo.create", "todo.complete", "weather.get", "operation.get"]}}
       }
     },
     {
@@ -65,7 +65,7 @@
       "then": {"not": {"required": ["error"]}}
     },
     {
-      "if": {"properties": {"op": {"enum": ["anki.grade", "todo.complete", "operation.get"]}}},
+      "if": {"properties": {"op": {"enum": ["anki.grade", "anki.extra", "todo.create", "todo.complete", "operation.get"]}}},
       "then": {"required": ["operation_id"]}
     },
     {

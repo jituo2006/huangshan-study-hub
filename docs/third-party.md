@@ -27,6 +27,11 @@
 | SiFli BLE Peripheral 示例 | GATT、广播与 LCPU 接入依据 | SDK v2.5.1 的 example/ble/peripheral；编译通过，实物未测 | Apache-2.0；只参考接口和少量声明，保留来源说明；自定义服务和队列为项目代码 |
 | setuptools | 可选包安装的构建工具 | pyproject 声明下限；当前通过 PYTHONPATH 运行，未安装验证打包流程 | 最终环境锁定后记录版本 |
 | GitHub Actions checkout / setup-python | CI 工具 | 工作流引用 v4 / v5 | 官方仓库动作引用；远程执行结果另行核对 |
-| 本地预览样式和示例卡 | 初版交互及验证 | 自行编写；10 张原创短文本卡 | 不复制第三方词库/图标；浏览器使用系统字体；板端使用上表 CJK 子集 |
+| 本地预览样式和示例卡 | 初版交互及验证 | 自行编写；100 个英文词条及原创中文短释义，保留原 10 张示例卡；扩充导入待执行 | 不复制第三方词库/图标；浏览器使用系统字体；板端使用上表 CJK 子集；本次无新增依赖 |
+| 星空壁纸 | 板端首页 | 本次 ImageGen 原创画面，缩放为 390×450、转换 RGB565 嵌入 | 无第三方照片；源画面留在 generated_images，固件资源在 firmware/assets 与 ui/study_wallpaper.c |
+| Pillow | 壁纸构建时转换 | 本机已有 Python 环境 11.1.0，未加入桥接运行依赖 | HPND；只用于缩放和像素格式转换，不分发库源码 |
+| Open-Meteo | 当前天气 API | 按官方 /v1/forecast 文档接入 current 字段，真实请求待测 | 数据 CC BY 4.0；页面含来源；[官方接口](https://open-meteo.com/en/docs)、[许可](https://open-meteo.com/en/licence)；未安装新第三方 Python 库 |
+| StudyHub Anki native 小扩展 | 今日 +10 | 自行编写，调用已有 Anki 26.09.4 的 CustomStudyRequest/new_limit_delta 与 CollectionOp；仅本机鉴权端口 8766 | 参考本机已安装 Anki 对应 API；不复制或修改 Anki/AnkiConnect 源码，不另设项目许可证；实机待测 |
+| 天气及 My Day 面板 | 板端交互 | LVGL 原生控件自行绘制图标与界面，SQLite/标准库实现本地任务；无新依赖 | 仅参考 Microsoft To Do 的浅色列表、蓝色标题与圆形勾选视觉，不复制微软素材、商标或资源，不接微软账号 |
 
 当前未为整个课程项目指定开源许可证；创建 GitHub 仓库并不代表已决定对全部代码或第三方内容重新授权。

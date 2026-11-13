@@ -45,7 +45,9 @@ UART 当前实测为 **1000000 8N1**，使用 BSP 的 `uart1`（PA18/PA19），�
 | `anki.reveal` | 请求/响应 | 会话、卡片 ID 和版本；返回答案与有效评价 |
 | `anki.grade` | 请求/响应 | 必须带操作编号、会话、卡片 ID、版本、合法评价 |
 | `anki.end` | 请求/响应 | 结束会话，不撤销已发出的评价 |
+| `anki.extra` | 请求/响应 | 空载荷，必须带操作编号；只增加当天 10 张新卡额度 |
 | `todo.list` | 请求/响应 | 页码或游标；每页最多 5 项，最多展示 20 项 |
+| `todo.create` | 请求/响应 | 必须带操作编号；创建 Mac 本地普通任务 |
 | `todo.complete` | 请求/响应 | 必须带操作编号、任务 ID 和版本；限普通支持类型 |
 | `weather.get` | 请求/响应 | 配置城市；可申请刷新；返回来源及两个时间 |
 | `operation.get` | 请求/响应 | 必须带被查询的操作编号 |
@@ -62,6 +64,17 @@ Anki 协调器已接入 `system.status`、`anki.start/reveal/grade/end` 和 `ope
 - `anki.reveal` 必须包含 `review_session`、字符串 `card_id` 和正整数 `card_revision`。
 - `anki.grade` 在以上载荷中增加整数 `rating`（1=again、2=hard、3=good、4=easy），且仅接受当前实际提供的选项；顶层必须带 `operation_id`。
 - `anki.end` 接受 `review_session`；存在未知评价时，必须由用户在 Anki 核对后显式发送 `acknowledge_unknown=true`。这只记录人工核对并结束本轮，原记录保持 UNKNOWN，不伪造成功。
+- `anki.extra` 载荷必须为空，只在 idle/empty 且无未知写入时接受，顶层必须带 `operation_id`。调用电脑原生增额扩展，确认后记录 CONFIRMED 并重新读取复习状态；重复编号返回原确认。丢失响应记录 UNKNOWN，不自动再加 10。每日默认限额不变，实际卡数受剩余新卡和 Anki 原生约束影响。
+- `weather.get` 载荷允许可选布尔 `refresh`。响应的 `payload.result` 含 `text`、`source`、`observed_at`（配置时区）、`fetched_at`（UTC）、`timezone` 和 `cached`。板端把天气保存到独立快照字段，不改变 Anki 卡片状态。天气不要求操作编号，超时或断链不视为未知 Anki 写入。
+
+2026-11-14 面板增量：天气和待办响应不再附带 Anki view，避免长词卡与五条任务叠加超过帧长。weather.get 结果新增 city（最多 20 字）、temperature、condition、high_low、updated、icon（0 晴、1 云、2 雨、3 雪、4 雷暴、5 其他）、offline；原 observed_at/fetched_at/source/cached 保留供缓存追踪，主界面只显示简短更新信息，来源说明可点击查看。只请求当前温度/天气代码与今日高低温。
+
+本地任务协议（此轮不是 Todoist 或 Microsoft 账户接入）：
+
+- todo.list 接受可选 page（0～3），每页 5 项。返回 tasks（id/title/completed/version）、page/pages/total/completed/date/source，最多 20 项；按未完成优先排序。
+- todo.create 载荷为 title，非空且最多 256 UTF-8 字节，必须带 operation_id。
+- todo.complete 载荷为 task_id、正整数 version、布尔 completed；允许勾选或取消完成，必须带 operation_id。旧版本返回 STALE_OBJECT，重新读取后才能编辑。
+- 两种本地写入和操作回执在同一 SQLite 事务提交。重复操作编号不重复写入，参数不同返回 OPERATION_CONFLICT；成功响应包含更新后的列表，不乐观显示完成。超时或断链先刷新列表核对，不冻结无关 Anki 状态、不自动重发写入。
 - `system.status` 可用 `payload.refresh=true` 触发只读连接检查。
 - 响应载荷为 `{"result":业务结果,"view":当前复习快照}`；错误响应也尽量附带当前快照。`operation.get` 返回状态和确认元数据，不重放原评价。
 

@@ -17,11 +17,11 @@ BLE_TX_UUID = "7882c002-6f5f-4dcb-a47c-f198f5a854ac"
 
 REQUEST_OPERATIONS = frozenset({
     "system.hello", "system.ping", "system.status",
-    "anki.start", "anki.reveal", "anki.grade", "anki.end",
-    "todo.list", "todo.complete", "weather.get", "operation.get",
+    "anki.start", "anki.reveal", "anki.grade", "anki.end", "anki.extra",
+    "todo.list", "todo.create", "todo.complete", "weather.get", "operation.get",
 })
 EVENT_OPERATIONS = frozenset({"snapshot.updated", "system.log"})
-OPERATION_ID_REQUIRED = frozenset({"anki.grade", "todo.complete", "operation.get"})
+OPERATION_ID_REQUIRED = frozenset({"anki.grade", "anki.extra", "todo.create", "todo.complete", "operation.get"})
 _IDENTIFIER = re.compile(r"[A-Za-z0-9._:-]{1,96}\Z")
 _ERROR_CODE = re.compile(r"[A-Z0-9_]{1,64}\Z")
 _FIELDS = frozenset({

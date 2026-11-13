@@ -18,6 +18,7 @@ __pycache__/
 htmlcov/
 
 # Personal data and runtime state
+generated_images/
 data/
 logs/
 *.sqlite

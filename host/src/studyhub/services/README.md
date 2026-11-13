@@ -10,4 +10,4 @@
 
 `anki.py` 已实现基于 AnkiConnect API v1 的客户端与单会话文本复习；本地协调器位于 `anki_runtime.py`，命令行与小屏预览页复用该协调器。真实环境验证结果见测试报告。
 
-Todoist 与天气仍待实现。AnkiConnect 原生 `stateToken` 用于服务端对象校验，评价操作轮询到最终状态后才确认。未知结果不自动重放。
+天气使用 weather.py 的 Open-Meteo 客户端；todo.py 为 Mac 本地任务存储，独立 SQLite 事务保存任务和操作回执，不接微软/Todoist 账号。任务及天气线程不持有 Anki 业务锁。AnkiConnect 原生 `stateToken` 用于服务端对象校验，评价操作轮询到最终状态后才确认。未知结果不自动重放。

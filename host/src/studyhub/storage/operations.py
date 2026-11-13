@@ -45,7 +45,7 @@ class OperationJournal:
             )
         return self.get(operation_id)
 
-    def transition(self, operation_id: str, state: str, result: dict, *, vocabulary: dict | None = None):
+    def transition(self, operation_id: str, state: str, result: dict, *, vocabulary: dict | None = None, vocabulary_batch=None):
         allowed = {
             "PREPARED": {"DISPATCHED", "FAILED"},
             "DISPATCHED": {"CONFIRMED", "FAILED", "UNKNOWN"},
@@ -53,13 +53,13 @@ class OperationJournal:
         with self._lock, self._connection:
             current = self.get(operation_id)
             if (not current or state not in allowed.get(current["state"], set())
-                    or (vocabulary is not None and state != "CONFIRMED")):
+                    or ((vocabulary is not None or vocabulary_batch is not None) and state != "CONFIRMED")):
                 raise OperationConflict("Invalid operation transition")
             self._connection.execute(
                 "UPDATE operations SET state=?,result=? WHERE id=?",
                 (state, json.dumps(result, ensure_ascii=False), operation_id),
             )
-            if vocabulary is not None:
+            for vocabulary in ([vocabulary] if vocabulary is not None else []) + (vocabulary_batch or []):
                 self._connection.execute(
                     """INSERT INTO vocabulary_pending
                     (endpoint, word, translation_zh, status, reviewed_at_ms, operation_id)

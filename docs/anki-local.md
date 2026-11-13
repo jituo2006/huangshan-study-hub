@@ -46,7 +46,13 @@ git -C data/vendor/anki-connect checkout c577b44aaadbd72dbc22c823f874a126213fe5c
 PYTHONPATH=host/src python3 scripts/seed_anki_demo.py
 ```
 
-初始化脚本只添加 `StudyHub-Test` 示例内容，已有卡片则保留、不重复添加。它要求英文 Basic 模板，推荐只用于脚本准备的隔离资料库。Windows/Linux/不同 Python 或 CPU 不直接套用 macOS 版本快照，可使用官方桌面程序和扩展；其他平台全流程未验证。
+初始化脚本默认补齐 `StudyHub-Test` 至项目提供的 100 个词（原 10 个技术词 + 90 个学术/通用词），按正面单词检查已有卡片，只补缺词，保留已有释义与复习记录。重复执行不会重复添加这些词。它要求英文 Basic 模板，推荐只用于脚本准备的隔离资料库。可传 `--config host/vocabulary.local.toml` 使用与桥接相同的牌组和本机 API 配置。
+
+新增的独立牌组选项 `StudyHub 10 new words per day` 从当前选项克隆，只修改 `newPerDay=10` 后分配给目标牌组；不修改共享 Default 选项，不重置卡片或切换 SM-2/FSRS。每天 10 个是**新词上限**，到期旧词与学习中的卡片继续按 Anki 原生调度复习，当天总评价次数可能超过 10。当天已经学过的新词计入上限；牌组自身或父牌组的限制仍可能使实际可学数量更少。Hard 不保证固定重复 2～3 次，Good/Easy 都按原生规则推进，Easy 不表示永久不再复习。
+
+运行前暂停板端复习、停止桥接，保持 Anki 运行，导入后重启桥接并在板上重新 Start。脚本输出 `created`（正常旧示例库为 90）、`catalog_words=100`、`new_per_day=10` 及实际牌组数量；已有额外词卡时总数可大于 100。写入出错会停止，不自动重试；应先核对 Anki，再重新运行补缺。当前会话访问本机 8765 被系统权限拒绝，真实导入与每日限额生效待用户执行，不能把脚本检查记为真实导入。
+
+Windows/Linux/不同 Python 或 CPU 不直接套用 macOS 版本快照，可使用官方桌面程序和扩展；其他平台全流程未验证。
 
 ## 使用自己的文本牌组
 

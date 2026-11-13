@@ -34,7 +34,7 @@ static int unique_tree(const cJSON *v, unsigned depth, unsigned max_depth)
 int study_envelope_valid(const cJSON *r)
 {
     static const char *const fields[]={"v","type","session","op","payload","request_id","operation_id","status","error"};
-    static const char *const ops[]={"system.hello","system.ping","system.status","anki.start","anki.reveal","anki.grade","anki.end","todo.list","todo.complete","weather.get","operation.get"};
+    static const char *const ops[]={"system.hello","system.ping","system.status","anki.start","anki.reveal","anki.grade","anki.end","anki.extra","todo.list","todo.create","todo.complete","weather.get","operation.get"};
     const cJSON *v, *type, *op, *p, *e, *a;
     if (!cJSON_IsObject(r) || !unique_tree(r,0,18)) return 0;
     for(a=r->child;a;a=a->next) if(!oneof(a->string,fields,9)) return 0;
@@ -48,10 +48,10 @@ int study_envelope_valid(const cJSON *r)
         return !cJSON_HasObjectItem(r,"request_id") && !cJSON_HasObjectItem(r,"operation_id") &&
                !cJSON_HasObjectItem(r,"status") && !cJSON_HasObjectItem(r,"error");
     }
-    if ((!equals(type,"request") && !equals(type,"response")) || !oneof(op->valuestring,ops,11) ||
+    if ((!equals(type,"request") && !equals(type,"response")) || !oneof(op->valuestring,ops,13) ||
         !identifier(cJSON_GetObjectItemCaseSensitive(r,"request_id"),0)) return 0;
     a=cJSON_GetObjectItemCaseSensitive(r,"operation_id");
-    if ((a || equals(op,"anki.grade") || equals(op,"todo.complete") || equals(op,"operation.get")) && !identifier(a,0)) return 0;
+    if ((a || equals(op,"anki.grade") || equals(op,"anki.extra") || equals(op,"todo.create") || equals(op,"todo.complete") || equals(op,"operation.get")) && !identifier(a,0)) return 0;
     if (equals(type,"request")) return !cJSON_HasObjectItem(r,"status") && !cJSON_HasObjectItem(r,"error");
     v=cJSON_GetObjectItemCaseSensitive(r,"status");e=cJSON_GetObjectItemCaseSensitive(r,"error");
     if (!equals(v,"ok") && !equals(v,"error") && !equals(v,"unknown")) return 0;

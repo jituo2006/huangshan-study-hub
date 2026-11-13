@@ -11,9 +11,11 @@ from .storage.operations import OperationConflict, OperationJournal
 
 
 class AnkiRuntime:
-    def __init__(self, review: ReviewSession, journal: OperationJournal, *, vocabulary_endpoint: str = ""):
+    def __init__(self, review: ReviewSession, journal: OperationJournal, *, vocabulary_endpoint: str = "", weather=None, native_key_path=None, todo=None):
         self.review, self.journal = review, journal
         self.vocabulary_endpoint = vocabulary_endpoint
+        self.weather, self.native_key_path = weather, native_key_path
+        self.todo = todo
         self.session = uuid4().hex
         self.info: dict = {}
         self.lock = asyncio.Lock()
@@ -102,8 +104,55 @@ class AnkiRuntime:
         await self.review.advance()
         return result
 
+    async def _extra(self, request):
+        from .services.anki_extra import native_key, extend_today
+        if request["payload"]:
+            raise AnkiError("INVALID_PARAMS", "+10 takes no extra parameters")
+        op_id = request["operation_id"]
+        record = self.journal.prepare(op_id, "anki.extra", {})
+        if record["state"] == "CONFIRMED": return {**record["result"], "replayed": True}
+        if record["state"] == "FAILED":
+            raise AnkiError(record["result"]["code"], record["result"]["message"])
+        if record["state"] != "PREPARED":
+            raise AnkiError("RESULT_UNKNOWN", "Check today's Anki limit before continuing.")
+        try:
+            if self.review.state not in {"idle", "empty"} or self.journal.has_unresolved():
+                raise AnkiError("BUSY", "End the review and check pending operations first.")
+            if self.native_key_path is None:
+                raise AnkiError("CONFIG_REQUIRED", "Anki +10 companion is not configured.")
+            key = native_key(self.native_key_path)
+        except AnkiError as exc:
+            self.journal.transition(op_id, "FAILED", {"code": exc.code, "message": exc.message})
+            raise
+        self.journal.transition(op_id, "DISPATCHED", {})
+        try:
+            result = await extend_today(self.review.deck, op_id, key)
+        except AnkiError as exc:
+            self.journal.transition(op_id, "UNKNOWN" if exc.uncertain else "FAILED", {"code": exc.code, "message": exc.message})
+            if exc.uncertain: self.review.freeze(exc.message, unknown=True)
+            raise
+        self.journal.transition(op_id, "CONFIRMED", result)
+        try:
+            await self.review.start()
+            self.review.problem = "+10 new cards available today (up to remaining stock)."
+        except AnkiError as exc:
+            self.review.freeze("Today +10 confirmed. " + exc.message)
+        return result
+
     async def _dispatch(self, request: dict, *, cached_answer: bool = False) -> dict:
         op, payload = request["op"], request["payload"]
+        if op.startswith("todo."):
+            if self.todo is None: raise AnkiError("CONFIG_REQUIRED", "Tasks are not configured")
+            try:
+                return await asyncio.to_thread(self.todo.execute, op, payload, request.get("operation_id"))
+            except sqlite3.Error:
+                raise AnkiError("SERVICE_UNAVAILABLE", "Task storage unavailable. Reload before editing.") from None
+        if op == "weather.get":
+            if set(payload) - {"refresh"} or ("refresh" in payload and type(payload["refresh"]) is not bool):
+                raise AnkiError("INVALID_PARAMS", "Invalid weather refresh")
+            if self.weather is None: raise AnkiError("CONFIG_REQUIRED", "Weather is not configured")
+            return await self.weather.get(payload.get("refresh", False))
+        if op == "anki.extra": return await self._extra(request)
         if op in {"system.hello", "system.status"}:
             if payload.get("refresh"):
                 self.info = await self.review.check()
@@ -150,15 +199,18 @@ class AnkiRuntime:
                 raise AnkiError("STALE_OBJECT", "电脑程序会话已变化，请刷新本地页面")
             if request["op"] == "system.ping":
                 result = {"alive": True}
+            elif request["op"] == "weather.get" or request["op"].startswith("todo."):
+                result = await self._dispatch(request)
             else:
                 async with self.lock:
                     result = await self._dispatch(request, cached_answer=cached_answer)
-            response.update(status="ok", payload={"result": result, "view": self.review.view()})
+            separate = request["op"] == "weather.get" or request["op"].startswith("todo.")
+            response.update(status="ok", payload={"result": result, **({} if separate else {"view": self.review.view()})})
         except (AnkiError, OperationConflict) as exc:
             uncertain = isinstance(exc, AnkiError) and (exc.uncertain or exc.code == "RESULT_UNKNOWN")
             response.update(
                 status="unknown" if uncertain else "error",
-                payload={"view": self.review.view()},
+                payload={} if request["op"] == "weather.get" or request["op"].startswith("todo.") else {"view": self.review.view()},
                 error={"code": exc.code if isinstance(exc, AnkiError) else "OPERATION_CONFLICT",
                        "message": str(exc) if isinstance(exc, AnkiError) else "同一操作编号对应不同参数"},
             )
@@ -169,9 +221,13 @@ class AnkiRuntime:
 def build_runtime(config, *, vocabulary_endpoint: str = ""):
     import os
     from .services.anki import AnkiClient
+    from .services.weather import Weather
+    from .services.todo import Todo
 
     client = AnkiClient(config.anki_endpoint, api_key=os.environ.get(config.anki_key_env) if config.anki_key_env else None)
     return AnkiRuntime(
         ReviewSession(client, config.anki_deck), OperationJournal(config.data_dir / "operations.sqlite3"),
         vocabulary_endpoint=vocabulary_endpoint,
+        weather=Weather(config), native_key_path=config.data_dir / "studyhub-native.key",
+        todo=Todo(config.data_dir / "tasks.sqlite3", config.timezone),
     )

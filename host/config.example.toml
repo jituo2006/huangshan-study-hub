@@ -25,7 +25,7 @@ token_env = "STUDYHUB_TODOIST_TOKEN"
 
 [weather]
 # Example only: replace with the actual city and coordinates.
-city = "示例：北京"
+city = "北京"
 latitude = 39.9042
 longitude = 116.4074
 timezone = "Asia/Shanghai"

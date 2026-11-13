@@ -7,6 +7,7 @@ import importlib.util
 import os
 from pathlib import Path
 import shutil
+import secrets
 import socket
 import stat
 import sys
@@ -38,6 +39,14 @@ def main():
     addon = base / "addons21/2055492159"
     shutil.copytree(source / "plugin", addon, dirs_exist_ok=True)
     shutil.copy2(source / "LICENSE", addon / "LICENSE")
+    companion = base / "addons21/studyhub_native"
+    shutil.copytree(root / "anki_addons/studyhub_native", companion, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    key_path = root / "data/studyhub-native.key"
+    if not key_path.exists(): key_path.write_text(secrets.token_hex(32))
+    key_path.chmod(0o600)
+    (companion / "secret.local").write_text(key_path.read_text())
+    (companion / "secret.local").chmod(0o600)
     os.environ["ANKI_SINGLE_INSTANCE_KEY"] = "studyhub-" + hashlib.sha256(str(base).encode()).hexdigest()[:16]
 
     # Qt excludes UF_HIDDEN files when discovering plugins. Stage project-local

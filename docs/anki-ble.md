@@ -31,6 +31,14 @@ PYTHONPATH=host/src .venv/bin/python -m studyhub anki monitor --config host/conf
 
 ## 接板后启用 BLE
 
+### 电脑桥接与连接方式
+
+电脑桥接是 `anki bridge` Python 进程，负责在板卡共享 v1 协议和本机 AnkiConnect 之间转发请求与确认。板子不会代替电脑启动该程序。板端不再提供 Connection help 按钮或弹窗；断连时只提示在 Mac 启动桥接，Start review 在握手成功前保持禁用。
+
+默认 `transport.mode="ble"`，由电脑扫描并连接 StudyHub。USB Type-C 数据线也可通过板载 USB 转串口传输，但需要将本地配置改为 `mode="uart"`、填写实际 `serial_port` 和 `baudrate=1000000`，再重启桥接。串口监视器与烧录工具必须释放端口。插 USB 供电不代表数据走 USB，也不会自动从 BLE 切换成 UART。
+
+握手后底部显示 `BLE / protocol v1` 或 `USB UART / v1`；没有有效会话时显示 `No active link / v1`。电脑已连接只表示板卡协议握手成功；Anki 本身是否可用仍以真实业务响应为准。
+
 1. 用 `bash scripts/build_firmware.sh` 构建。课程构建骨架只增加 SDK 的 `AddLCPU` 调用；SF32LB52 BLE 需要 SDK 的低功耗核镜像，由 SCons 编译并嵌入。`proj.conf` 启用 BLUETOOTH 与单连接，沿用官方外围设备例程的 FlashDB、文件系统与日志配置。
 2. 接 USB 数据线，按[板卡接入](board-bringup.md)用 SDK 生成的完整下载脚本烧录。关闭占用串口的程序；不要拿以前的纯 UART 固件试找 BLE。
 3. 安装 Mac 蓝牙依赖：`.venv/bin/python -m pip install -r host/requirements-ble-macos.txt`。示例配置已为 `mode="ble"`，板卡名 `StudyHub`。附近有多个相同设备时，把提示中的本机 BLE UUID 填进本地配置 `transport.device_id`。macOS 使用 CoreBluetooth UUID，不填猜测的 MAC 地址。系统提示时允许本机终端或运行程序的应用访问蓝牙。

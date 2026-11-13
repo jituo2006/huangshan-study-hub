@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const fields = ["word", "translation_zh", "status", "reviewed_at_ms", "operation_id"];
-const states = new Set(["familiar", "unsure", "forgotten"]);
+const states = new Set(["unseen", "familiar", "unsure", "forgotten"]);
 const writeWord = `
     INSERT INTO vocabulary (word, translation_zh, status, reviewed_at_ms, operation_id)
     VALUES (?, ?, ?, ?, ?)
